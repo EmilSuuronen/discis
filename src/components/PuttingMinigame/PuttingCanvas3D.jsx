@@ -531,33 +531,38 @@ export default function PuttingCanvas3D({
     }
 
     if (eng.state === "flying") {
-      // 1. Aerodynamic Airspeed relative to 3D Wind
-      const relVx = p.vel.x - (wind.x || 0) * 0.5;
-      const relVz = p.vel.z - -(wind.z || 0) * 0.5;
-      const airspeed = Math.sqrt(relVx * relVx + relVz * relVz);
-
-      // 2. 3D Lift & Gravity
-      const liftAcc = Math.min(13.0, airspeed * 1.6);
-      const gravAcc = -9.81;
       const rollRad = (p.tiltDeg * Math.PI) / 180;
+      const absVz = Math.abs(p.vel.z);
 
-      // Vertical acceleration
-      p.vel.y += (gravAcc + liftAcc * Math.cos(rollRad)) * dt;
+      // 1. Aerodynamic Lift & Vertical Sine Arc:
+      // Putter generates smooth lift proportional to forward speed and tilt plate
+      let liftAcc = 1.95 * Math.cos(rollRad) * Math.min(1.2, absVz / 4.2);
 
-      // 3. 3D Curved Lateral Force from Tilt Angle (Hyzer / Anhyzer)
-      // Hyzer (negative roll) tilts left -> pushes disc into a leftward arc
-      // Anhyzer (positive roll) tilts right -> pushes disc into a rightward arc
-      const lateralTiltForce = Math.sin(rollRad) * airspeed * 0.85;
+      // Headwind increases lift; Tailwind reduces lift
+      if (wind.z > 0) {
+        liftAcc -= (wind.z || 0) * 0.08; // Tailwind pushes disc down
+      } else if (wind.z < 0) {
+        liftAcc += Math.abs(wind.z || 0) * 0.08; // Headwind lifts disc
+      }
 
-      // 4. Low-Speed Gyroscopic Fade
-      // As forward speed drops below 6.5 m/s, putter naturally fades left (-X for RHBH)
-      const fadeForce = airspeed < 6.5 ? -(6.5 - airspeed) * 0.45 : 0;
+      const gravAcc = -3.2; // Controlled gravity
+      // Net vertical acceleration is always negative, guaranteeing ground return
+      p.vel.y += (gravAcc + liftAcc) * dt;
 
-      p.vel.x += (lateralTiltForce + fadeForce + (wind.x || 0) * 0.35) * dt;
+      // 2. 3D Lateral Curvature (Hyzer / Anhyzer Sine Curve Shift):
+      // Hyzer (negative roll) shifts trajectory left; Anhyzer (positive roll) shifts right
+      const curveForce = Math.sin(rollRad) * 2.4 * (absVz / 4.2);
 
-      // 5. Aerodynamic Drag slows forward velocity
-      const dragFactor = 0.18;
-      p.vel.z += -p.vel.z * dragFactor * dt; // vel.z is negative (forward)
+      // Low speed gyro fade (RHBH putter gently fades left near end of flight)
+      const fadeForce = -0.22 * Math.max(0, 1.0 - absVz / 4.2);
+
+      // Sideways wind force
+      const windLateral = (wind.x || 0) * 0.22;
+
+      p.vel.x += (curveForce + fadeForce + windLateral) * dt;
+
+      // 3. Forward Air Drag
+      p.vel.z += -p.vel.z * 0.03 * dt;
 
       // Update 3D Position
       p.pos.x += p.vel.x * dt;
@@ -569,25 +574,26 @@ export default function PuttingCanvas3D({
 
       // Update 3D Disc Mesh
       disc.position.copy(p.pos);
-      disc.rotation.set(0.08, p.rot.y, -rollRad);
+      // Continuous bank angle reflecting hyzer/anhyzer + subtle nose down
+      disc.rotation.set(0.06, p.rot.y, -rollRad);
 
-      // 6. 3D Collision Detection with Basket (Target Zone)
+      // 4. 3D Target Collision Detection (Basket Target Zone)
       const distToBasketZ = Math.abs(p.pos.z - bPos.z);
-      if (distToBasketZ <= 0.38) {
+      if (distToBasketZ <= 0.40) {
         const dx = Math.abs(p.pos.x - bPos.x);
         const dy = p.pos.y;
 
-        // Condition A: 3D Chains Catch!
-        if (dx <= 0.32 && dy >= 0.82 && dy <= 1.36) {
+        // Condition A: Chains Catch! (Heart of the target)
+        if (dx <= 0.36 && dy >= 0.72 && dy <= 1.36) {
           eng.state = "chains";
           eng.chainShakeTime = 1.0;
-          p.vel.set(p.vel.x * 0.1, -1.1, p.vel.z * 0.1);
+          p.vel.set(0, -0.9, 0);
           handlePuttSuccess("CHAINS", t("chainsMadePutt", "Chains! In the basket!"));
           return;
         }
 
-        // Condition B: Direct Drop into Tray
-        if (dx <= 0.35 && dy >= 0.62 && dy <= 0.82) {
+        // Condition B: Direct Tray Drop
+        if (dx <= 0.38 && dy >= 0.54 && dy < 0.72) {
           eng.state = "chains";
           eng.chainShakeTime = 0.5;
           p.vel.set(0, -0.6, 0);
@@ -596,26 +602,29 @@ export default function PuttingCanvas3D({
         }
 
         // Condition C: Top Deflector Yellow Band Hit (Ricochet)
-        if (dx <= 0.36 && dy > 1.36 && dy <= 1.48) {
+        if (dx <= 0.38 && dy > 1.36 && dy <= 1.48) {
           eng.state = "missed";
           eng.chainShakeTime = 0.4;
-          p.vel.set(p.pos.x > 0 ? 2.0 : -2.0, 1.8, p.vel.z * -0.2);
+          p.vel.set(p.pos.x > 0 ? 1.4 : -1.4, 1.2, p.vel.z * -0.2);
           handlePuttMiss("BAND", t("bandClankMiss", "Band hit! Clank!"));
           return;
         }
       }
 
       // Check Ground Hit / Miss Past Basket
-      if (p.pos.y <= 0.05) {
-        p.pos.y = 0.05;
-        disc.position.y = 0.05;
+      if (p.pos.y <= 0.04) {
+        p.pos.y = 0.04;
+        disc.position.y = 0.04;
         eng.state = "missed";
-        if (p.pos.z > bPos.z + 0.5) {
+        if (p.pos.z > 0.0) {
+          // Plopped right in front of the tee
+          handlePuttMiss("PLOP", t("plopMiss", "Too weak! Plopped right to the ground."));
+        } else if (p.pos.z > bPos.z + 0.6) {
           handlePuttMiss("SHORT", t("shortMiss", "Short of the basket!"));
         } else {
-          handlePuttMiss("GROUND", t("groundMiss", "Hit the ground!"));
+          handlePuttMiss("GROUND", t("groundMiss", "Hit the ground early!"));
         }
-      } else if (p.pos.z < bPos.z - 3.0) {
+      } else if (p.pos.z < bPos.z - 3.2) {
         eng.state = "missed";
         handlePuttMiss("LONG", t("longMiss", "Air ball! Went too far!"));
       }
@@ -648,7 +657,7 @@ export default function PuttingCanvas3D({
     if (onPuttResult) {
       setTimeout(() => {
         onPuttResult({ success: false, type, message });
-      }, 1300);
+      }, 1100);
     }
   };
 
@@ -706,7 +715,7 @@ export default function PuttingCanvas3D({
         const avgDev = totalDev / midPoints.length;
 
         // Curvature to degrees: left curve = Hyzer (negative), right curve = Anhyzer (positive)
-        const calcTilt = Math.max(-36, Math.min(36, avgDev * 1.65));
+        const calcTilt = Math.max(-32, Math.min(32, avgDev * 1.5));
         dragRef.current.tiltDeg = calcTilt;
         setTiltFeedback(Math.round(calcTilt));
 
@@ -733,32 +742,51 @@ export default function PuttingCanvas3D({
     }
 
     // Calculate release velocity vector
-    const pStart = trail[Math.max(0, trail.length - 6)];
+    const pFirst = trail[0];
     const pEnd = trail[trail.length - 1];
-    const dt = (pEnd.time - pStart.time) / 1000;
-    const dy = pStart.y - pEnd.y; // Upward swipe distance
-    const dx = pEnd.x - pStart.x; // Lateral swipe deviation
+    const totalDy = pFirst.y - pEnd.y; // Upward swipe distance
+    const totalDx = pEnd.x - pFirst.x; // Lateral swipe deviation
 
-    if (dy < 25 || dt <= 0.005) {
-      resetDiscToTee();
-      return;
-    }
-
-    // Velocity Scaling in 3D (m/s)
-    const speedPxPerSec = dy / Math.max(0.04, dt);
-    const forwardSpeedMps = Math.max(5.0, Math.min(14.5, (speedPxPerSec / 110) * 1.55));
-    const lateralSpeedMps = Math.max(-4.2, Math.min(4.2, (dx / Math.max(0.04, dt) / 110) * 1.4));
-    const upwardSpeedMps = Math.max(1.4, Math.min(3.6, forwardSpeedMps * 0.22));
+    const pStartRecent = trail[Math.max(0, trail.length - 5)];
+    const dtRecent = Math.max(0.015, (pEnd.time - pStartRecent.time) / 1000);
+    const dyRecent = pStartRecent.y - pEnd.y;
+    const swipeSpeed = dyRecent / dtRecent;
 
     const finalTilt = dragRef.current.tiltDeg;
     const eng = engineRef.current;
+
+    // 1. Minimum Force Threshold: Very slow or tiny swipe plops to the ground
+    if (totalDy < 30 || swipeSpeed < 180) {
+      eng.physics.pos.set(0, 0.72, 1.2);
+      eng.physics.vel.set(totalDx * 0.005, 0.25, -1.2);
+      eng.physics.tiltDeg = finalTilt;
+      eng.physics.spinRate = 6.0;
+      eng.state = "flying";
+      setFlightStatus("flying");
+      return;
+    }
+
+    // 2. Normal Throw Power Scaling:
+    // Power factor normalized: 0.6 = soft touch, 1.0 = standard, 1.4 = firm
+    const basePower = Math.max(0.5, Math.min(1.4, (swipeSpeed / 550) * 0.8 + (totalDy / 240) * 0.4));
+
+    // Calculate forward speed scaled for the current distance
+    const distScale = Math.sqrt(distanceMeters / 8.0);
+    const forwardSpeedMps = (3.0 + basePower * 2.2) * distScale;
+
+    // Lateral velocity from swipe aim angle
+    const lateralAimRatio = Math.max(-0.6, Math.min(0.6, totalDx / Math.max(40, totalDy)));
+    const lateralSpeedMps = lateralAimRatio * forwardSpeedMps * 0.55;
+
+    // Vertical loft: Inverse to power (more force = flatter laser sine, soft touch = higher loft arc)
+    const upwardSpeedMps = 0.95 + (1.0 - Math.min(1.2, basePower)) * 0.35;
 
     // Launch 3D Physics!
     eng.physics.pos.set(0, 0.72, 1.2);
     // vel.z is negative in Three.js (forward towards basket)
     eng.physics.vel.set(lateralSpeedMps, upwardSpeedMps, -forwardSpeedMps);
     eng.physics.tiltDeg = finalTilt;
-    eng.physics.spinRate = 24.0;
+    eng.physics.spinRate = 18.0;
 
     eng.state = "flying";
     setFlightStatus("flying");
