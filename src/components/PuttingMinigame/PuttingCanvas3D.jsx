@@ -55,6 +55,7 @@ export default function PuttingCanvas3D({
       vel: new THREE.Vector3(0, 0, 0),
       rot: new THREE.Euler(0, 0, 0, "YXZ"),
       tiltDeg: 0,
+      initialTiltDeg: 0,
       spinRate: 0
     },
     basketPos: new THREE.Vector3(0, 0, -distanceMeters),
@@ -81,11 +82,12 @@ export default function PuttingCanvas3D({
     eng.physics.vel.set(0, 0, 0);
     eng.physics.rot.set(0, 0, 0);
     eng.physics.tiltDeg = 0;
+    eng.physics.initialTiltDeg = 0;
     eng.physics.spinRate = 0;
 
     if (eng.discMesh) {
       eng.discMesh.position.copy(eng.physics.pos);
-      eng.discMesh.rotation.set(0.12, 0, 0); // Slight natural nose tilt
+      eng.discMesh.rotation.set(0.10, 0, 0, "YXZ"); // Slight natural nose tilt
       eng.discMesh.scale.set(1, 1, 1);
     }
 
@@ -412,33 +414,100 @@ export default function PuttingCanvas3D({
     return group;
   };
 
-  // Helper: Build 3D Putter Disc
+  // Helper: Create High-Definition Procedural Putter Disc Texture
+  const createDiscTexture = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+
+    // Base: Vibrant tournament disc golf orange
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath();
+    ctx.arc(256, 256, 254, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle radial light gradient
+    const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 252);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+    grad.addColorStop(0.6, "rgba(255, 255, 255, 0.04)");
+    grad.addColorStop(0.88, "rgba(0, 0, 0, 0.08)");
+    grad.addColorStop(1.0, "rgba(0, 0, 0, 0.35)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(256, 256, 254, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Concentric tactile flight grip rings
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.lineWidth = 3;
+    for (const r of [160, 180, 200, 220]) {
+      ctx.beginPath();
+      ctx.arc(256, 256, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Outer Beveled Rim Accent
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(256, 256, 246, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Metallic Foil Stamp Ring
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(256, 256, 120, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Foil Stamp Logo & Text
+    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.font = "bold 36px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("DISCIS", 256, 236);
+
+    ctx.font = "bold 15px monospace";
+    ctx.letterSpacing = "2px";
+    ctx.fillText("PUTT • 2 | 3 | 0 | 1", 256, 276);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    return texture;
+  };
+
+  // Helper: Build 3D Putter Disc with Realistic Bevel Profile
   const buildDisc3D = () => {
     const group = new THREE.Group();
 
-    // Putter Outer Bevel + Dome
-    const discGeo = new THREE.CylinderGeometry(0.12, 0.128, 0.022, 32);
-    const discMat = new THREE.MeshStandardMaterial({
-      color: 0xf97316, // Vibrant orange putter
-      roughness: 0.35,
+    // Putter Cylinder Geometry (with top & bottom caps and side rim)
+    const discGeo = new THREE.CylinderGeometry(0.125, 0.128, 0.021, 48);
+    const texture = createDiscTexture();
+
+    const rimMat = new THREE.MeshStandardMaterial({
+      color: 0xdd5000,
+      roughness: 0.38,
+      metalness: 0.12
+    });
+
+    const topMat = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.32,
+      metalness: 0.15
+    });
+
+    const bottomMat = new THREE.MeshStandardMaterial({
+      color: 0xd04800,
+      roughness: 0.45,
       metalness: 0.1
     });
-    const discMesh = new THREE.Mesh(discGeo, discMat);
-    discMesh.castShadow = true;
-    group.add(discMesh);
 
-    // Inner Stamp Ring
-    const stampGeo = new THREE.RingGeometry(0.03, 0.08, 32);
-    const stampMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.8
-    });
-    const stampMesh = new THREE.Mesh(stampGeo, stampMat);
-    stampMesh.rotation.x = -Math.PI / 2;
-    stampMesh.position.y = 0.012;
-    group.add(stampMesh);
+    const discMesh = new THREE.Mesh(discGeo, [rimMat, topMat, bottomMat]);
+    discMesh.castShadow = true;
+    discMesh.receiveShadow = true;
+    group.add(discMesh);
 
     return group;
   };
@@ -532,11 +601,23 @@ export default function PuttingCanvas3D({
     }
 
     if (eng.state === "flying") {
-      const rollRad = (p.tiltDeg * Math.PI) / 180;
       const absVz = Math.abs(p.vel.z);
 
-      // 1. Aerodynamic Lift & Vertical Sine Arc:
-      // Putter generates smooth lift proportional to forward speed and tilt plate
+      // 1. Dynamic Frisbee Tilt Evolution:
+      // The tilt starts with release tilt and gets progressively bigger as it flies
+      if (Math.abs(p.initialTiltDeg) > 0.5) {
+        const tiltGrowth = Math.sign(p.initialTiltDeg) * (14.0 + Math.abs(p.tiltDeg) * 0.35) * dt;
+        p.tiltDeg = Math.max(-42.0, Math.min(42.0, p.tiltDeg + tiltGrowth));
+      } else {
+        // Flat throw: subtle gentle gyro fade near the basket
+        if (p.pos.z < bPos.z * 0.6) {
+          p.tiltDeg = Math.max(-12.0, p.tiltDeg - 6.0 * dt);
+        }
+      }
+
+      const rollRad = (p.tiltDeg * Math.PI) / 180;
+
+      // 2. Aerodynamic Lift & Vertical Sine Arc:
       let liftAcc = 1.95 * Math.cos(rollRad) * Math.min(1.2, absVz / 4.2);
 
       // Headwind increases lift; Tailwind reduces lift
@@ -550,35 +631,30 @@ export default function PuttingCanvas3D({
       // Net vertical acceleration is always negative, guaranteeing ground return
       p.vel.y += (gravAcc + liftAcc) * dt;
 
-      // 2. 3D Lateral Curvature (Hyzer / Anhyzer Sine Curve Shift):
-      // Hyzer (negative roll) shifts trajectory left; Anhyzer (positive roll) shifts right
-      const curveForce = Math.sin(rollRad) * 2.4 * (absVz / 4.2);
-
-      // Low speed gyro fade (RHBH putter gently fades left near end of flight)
-      const fadeForce = -0.22 * Math.max(0, 1.0 - absVz / 4.2);
+      // 3. Lateral Curvature (More tilt = more movement to the direction of it):
+      const curveForce = Math.sin(rollRad) * 2.8 * (absVz / 4.2);
 
       // Sideways wind force
       const windLateral = (curWind.x || 0) * 0.22;
 
-      p.vel.x += (curveForce + fadeForce + windLateral) * dt;
+      p.vel.x += (curveForce + windLateral) * dt;
 
-      // 3. Forward Air Drag
-      p.vel.z += -p.vel.z * 0.03 * dt;
+      // 4. Forward Air Drag
+      p.vel.z += -p.vel.z * 0.025 * dt;
 
       // Update 3D Position
       p.pos.x += p.vel.x * dt;
       p.pos.y += p.vel.y * dt;
       p.pos.z += p.vel.z * dt;
 
-      // Spin rotation around disc vertical axis
-      p.rot.y += p.spinRate * dt;
-
-      // Update 3D Disc Mesh
+      // Update 3D Disc Mesh: Stable aerodynamic orientation without Euler spin wobble
       disc.position.copy(p.pos);
-      // Continuous bank angle reflecting hyzer/anhyzer + subtle nose down
-      disc.rotation.set(0.06, p.rot.y, -rollRad);
+      const yaw = Math.atan2(p.vel.x, Math.max(0.1, -p.vel.z));
+      const pitch = 0.04 + Math.max(-0.06, Math.min(0.06, p.vel.y * 0.03));
+      const roll = -rollRad;
+      disc.rotation.set(pitch, yaw, roll, "YXZ");
 
-      // 4. 3D Target Collision Detection (Basket Target Zone)
+      // 5. 3D Target Collision Detection (Basket Target Zone)
       const distToBasketZ = Math.abs(p.pos.z - bPos.z);
       if (distToBasketZ <= 0.40) {
         const dx = Math.abs(p.pos.x - bPos.x);
@@ -720,9 +796,10 @@ export default function PuttingCanvas3D({
         dragRef.current.tiltDeg = calcTilt;
         setTiltFeedback(Math.round(calcTilt));
 
-        // Tilt the 3D disc in real time during drag!
+        // Tilt the 3D disc smoothly in real time during drag
         if (engineRef.current.discMesh) {
-          engineRef.current.discMesh.rotation.z = -(calcTilt * Math.PI) / 180;
+          const previewRoll = -(calcTilt * Math.PI) / 180;
+          engineRef.current.discMesh.rotation.set(0.10, 0, previewRoll, "YXZ");
         }
       }
     }
@@ -761,7 +838,8 @@ export default function PuttingCanvas3D({
       eng.physics.pos.set(0, 0.72, 1.2);
       eng.physics.vel.set(totalDx * 0.005, 0.25, -1.2);
       eng.physics.tiltDeg = finalTilt;
-      eng.physics.spinRate = 6.0;
+      eng.physics.initialTiltDeg = finalTilt;
+      eng.physics.spinRate = 0;
       eng.state = "flying";
       setFlightStatus("flying");
       return;
@@ -787,7 +865,8 @@ export default function PuttingCanvas3D({
     // vel.z is negative in Three.js (forward towards basket)
     eng.physics.vel.set(lateralSpeedMps, upwardSpeedMps, -forwardSpeedMps);
     eng.physics.tiltDeg = finalTilt;
-    eng.physics.spinRate = 18.0;
+    eng.physics.initialTiltDeg = finalTilt;
+    eng.physics.spinRate = 0;
 
     eng.state = "flying";
     setFlightStatus("flying");

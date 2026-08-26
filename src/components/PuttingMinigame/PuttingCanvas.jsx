@@ -435,10 +435,21 @@ export default function PuttingCanvas({
     const curWind = windRef.current;
 
     if (p.state === "flying") {
-      const rollRad = (d.tiltDeg * Math.PI) / 180;
       const absVz = Math.abs(d.vz);
 
-      // 1. Aerodynamic Lift & Vertical Sine Arc:
+      // 1. Dynamic Tilt Evolution (Frisbee Aerodynamics):
+      if (Math.abs(d.initialTiltDeg || 0) > 0.5) {
+        const tiltGrowth = Math.sign(d.initialTiltDeg) * (14.0 + Math.abs(d.tiltDeg) * 0.35) * dt;
+        d.tiltDeg = Math.max(-42.0, Math.min(42.0, d.tiltDeg + tiltGrowth));
+      } else {
+        if (d.z > b.z * 0.6) {
+          d.tiltDeg = Math.max(-12.0, d.tiltDeg - 6.0 * dt);
+        }
+      }
+
+      const rollRad = (d.tiltDeg * Math.PI) / 180;
+
+      // 2. Aerodynamic Lift & Vertical Sine Arc:
       let liftAcc = 1.95 * Math.cos(rollRad) * Math.min(1.2, absVz / 4.2);
       if (curWind.z > 0) {
         liftAcc -= (curWind.z || 0) * 0.08;
@@ -449,15 +460,14 @@ export default function PuttingCanvas({
       const gravAcc = -3.2;
       d.vy += (gravAcc + liftAcc) * dt;
 
-      // 2. Lateral Curvature (Hyzer / Anhyzer):
-      const curveForce = Math.sin(rollRad) * 2.4 * (absVz / 4.2);
-      const fadeForce = -0.22 * Math.max(0, 1.0 - absVz / 4.2);
+      // 3. Lateral Curvature (More tilt = more movement):
+      const curveForce = Math.sin(rollRad) * 2.8 * (absVz / 4.2);
       const windLateral = (curWind.x || 0) * 0.22;
 
-      d.vx += (curveForce + fadeForce + windLateral) * dt;
+      d.vx += (curveForce + windLateral) * dt;
 
-      // 3. Drag
-      d.vz -= d.vz * 0.03 * dt;
+      // 4. Drag
+      d.vz -= d.vz * 0.025 * dt;
 
       // Update positions
       d.x += d.vx * dt;
@@ -651,7 +661,8 @@ export default function PuttingCanvas({
         vy: 0.25,
         vz: 1.2,
         tiltDeg: finalTilt,
-        spin: 4,
+        initialTiltDeg: finalTilt,
+        spin: 0,
         roll: 0
       };
       physicsRef.current.state = "flying";
@@ -676,7 +687,8 @@ export default function PuttingCanvas({
       vy: upwardSpeedMps,
       vz: forwardSpeedMps,
       tiltDeg: finalTilt,
-      spin: 14,
+      initialTiltDeg: finalTilt,
+      spin: 0,
       roll: 0
     };
     physicsRef.current.state = "flying";
