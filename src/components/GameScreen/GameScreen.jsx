@@ -5,8 +5,15 @@ import { ExitIcon, ScorecardIcon } from "../icons/Icons";
 import {
   calculatePlayerStats,
   formatScoreVsPar,
+  formatHoleScore,
+  getHoleScoreClass,
+  isScoreRecorded,
   getTeeOrder
 } from "../../utils/discGolfLogic";
+import {
+  RELATIVE_SCORE_BUTTONS,
+  CUSTOM_SCORE_GRID_VALUES
+} from "../../constants/gameConstants";
 
 export default function GameScreen({
   activeGame,
@@ -16,20 +23,22 @@ export default function GameScreen({
   distanceUnit = "m",
   t
 }) {
-  const { course, players, currentHoleIndex = 0 } = activeGame;
+  const { course, players, currentHoleIndex = 0, scoreMode = "relative" } = activeGame;
 
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
   const holes = course.holes || [];
   const totalHoles = holes.length;
-  const currentHole = holes[currentHoleIndex] || { number: currentHoleIndex + 1 };
+  const currentHole = holes[currentHoleIndex] || { number: currentHoleIndex + 1, par: 3 };
+  const currentHolePar = currentHole.par || 3;
 
   // Calculate tee honors order for current hole
-  const teeOrder = getTeeOrder(players, currentHoleIndex);
+  const teeOrder = getTeeOrder(players, currentHoleIndex, scoreMode);
   const honorsPlayer = players[teeOrder[0]];
 
   const [activePlayerIndex, setActivePlayerIndex] = useState(() => teeOrder[0] ?? 0);
   const [isScorecardOpen, setIsScorecardOpen] = useState(false);
   const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
+  const [isCustomScoreModalOpen, setIsCustomScoreModalOpen] = useState(false);
 
   // Sync activePlayerIndex if players change or out of bounds
   useEffect(() => {
@@ -40,19 +49,28 @@ export default function GameScreen({
 
   const activePlayer = players[activePlayerIndex] || players[0];
   const activeHoleScore =
-    activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number"
+    activePlayer && isScoreRecorded(activePlayer.scores[currentHoleIndex], scoreMode)
       ? activePlayer.scores[currentHoleIndex]
       : null;
 
-  const isCurrentScoreSet = typeof activeHoleScore === "number" && activeHoleScore > 0;
+  const isCurrentScoreSet = isScoreRecorded(activeHoleScore, scoreMode);
 
-  const allScoredCurrentHole = players.every(
-    (p) => typeof p.scores[currentHoleIndex] === "number" && p.scores[currentHoleIndex] > 0
+  const allScoredCurrentHole = players.every((p) =>
+    isScoreRecorded(p.scores[currentHoleIndex], scoreMode)
+  );
+
+  const hasAnyScoreOnCurrentHole = players.some((p) =>
+    isScoreRecorded(p.scores[currentHoleIndex], scoreMode)
   );
 
   // Helper to record score for active player on current hole
   const handleSetScore = (scoreValue, autoAdvance = true) => {
-    const val = Math.max(1, Math.min(20, parseInt(scoreValue, 10)));
+    let val = scoreValue;
+    if (scoreMode === "throws") {
+      val = Math.max(1, Math.min(20, parseInt(scoreValue, 10) || 1));
+    } else if (typeof scoreValue === "number") {
+      val = Math.max(-2, Math.min(12, scoreValue));
+    }
 
     const nextPlayers = players.map((p, idx) => {
       if (idx === activePlayerIndex) {
@@ -72,7 +90,7 @@ export default function GameScreen({
       // Find the next player in tee order who hasn't scored on this hole
       const nextUnscoredIndex = teeOrder.find((pIdx) => {
         if (pIdx === activePlayerIndex) return false;
-        return typeof nextPlayers[pIdx].scores[currentHoleIndex] !== "number";
+        return !isScoreRecorded(nextPlayers[pIdx].scores[currentHoleIndex], scoreMode);
       });
 
       if (nextUnscoredIndex !== undefined) {
@@ -83,9 +101,19 @@ export default function GameScreen({
 
   // Stepper increment / decrement
   const handleStep = (delta) => {
-    const current = isCurrentScoreSet ? activeHoleScore : 3;
-    const nextVal = Math.max(1, Math.min(20, current + delta));
-    handleSetScore(nextVal, false);
+    if (scoreMode === "relative") {
+      if (activeHoleScore === "HIO") {
+        handleSetScore(delta > 0 ? -1 : "HIO", false);
+        return;
+      }
+      let currentVal = typeof activeHoleScore === "number" ? activeHoleScore : 0;
+      let nextVal = Math.max(-2, Math.min(12, currentVal + delta));
+      handleSetScore(nextVal, false);
+    } else {
+      const current = isCurrentScoreSet ? activeHoleScore : 3;
+      const nextVal = Math.max(1, Math.min(20, current + delta));
+      handleSetScore(nextVal, false);
+    }
   };
 
   // Hole Navigation
@@ -93,7 +121,7 @@ export default function GameScreen({
     if (currentHoleIndex > 0) {
       const prevHole = currentHoleIndex - 1;
       onUpdateGame({ ...activeGame, currentHoleIndex: prevHole });
-      const newTeeOrder = getTeeOrder(players, prevHole);
+      const newTeeOrder = getTeeOrder(players, prevHole, scoreMode);
       setActivePlayerIndex(newTeeOrder[0]);
     }
   };
@@ -102,7 +130,7 @@ export default function GameScreen({
     if (currentHoleIndex < totalHoles - 1) {
       const nextHole = currentHoleIndex + 1;
       onUpdateGame({ ...activeGame, currentHoleIndex: nextHole });
-      const newTeeOrder = getTeeOrder(players, nextHole);
+      const newTeeOrder = getTeeOrder(players, nextHole, scoreMode);
       setActivePlayerIndex(newTeeOrder[0]);
     } else {
       setIsEndGameModalOpen(true);
@@ -112,8 +140,17 @@ export default function GameScreen({
   const handleJumpToHole = (targetIndex) => {
     const validIndex = Math.max(0, Math.min(totalHoles - 1, targetIndex));
     onUpdateGame({ ...activeGame, currentHoleIndex: validIndex });
-    const newTeeOrder = getTeeOrder(players, validIndex);
+    const newTeeOrder = getTeeOrder(players, validIndex, scoreMode);
     setActivePlayerIndex(newTeeOrder[0]);
+  };
+
+  // Toggle score mode dynamically
+  const handleToggleScoreMode = () => {
+    const nextMode = scoreMode === "relative" ? "throws" : "relative";
+    onUpdateGame({
+      ...activeGame,
+      scoreMode: nextMode
+    });
   };
 
   return (
@@ -133,15 +170,30 @@ export default function GameScreen({
 
           <div className="game-header-center-info">
             <h1 className="game-hole-title">
-              {getT("holeIndicator", { current: currentHole.number, total: totalHoles }, `Hole ${currentHole.number} / ${totalHoles}`)}
+              {getT(
+                "holeIndicator",
+                { current: currentHole.number, total: totalHoles },
+                `Hole ${currentHole.number} / ${totalHoles}`
+              )}
             </h1>
             <div className="game-course-subtitle">
               <span>{course.name}</span>
-              {course.parTotal && (
-                <span className="game-header-par-badge">
-                  Par {course.parTotal}
-                </span>
+
+              {/* Show Hole Par: in relative mode when first score is inputted (or if set), or course par */}
+              {scoreMode === "relative" ? (
+                hasAnyScoreOnCurrentHole && (
+                  <span className="game-header-par-badge">
+                    Par {currentHolePar}
+                  </span>
+                )
+              ) : (
+                course.parTotal && (
+                  <span className="game-header-par-badge">
+                    Par {course.parTotal}
+                  </span>
+                )
               )}
+
               {currentHole.distanceMeters && (
                 <span className="game-header-dist-badge">
                   {distanceUnit === "ft"
@@ -149,6 +201,15 @@ export default function GameScreen({
                     : `${currentHole.distanceMeters} m`}
                 </span>
               )}
+
+              <button
+                type="button"
+                className="score-mode-switch-btn"
+                onClick={handleToggleScoreMode}
+                title={getT("switchScoreModeTitle", {}, "Switch Score Mode")}
+              >
+                {scoreMode === "relative" ? "+/-" : "1..8"}
+              </button>
             </div>
           </div>
 
@@ -179,15 +240,17 @@ export default function GameScreen({
           <div className="game-hole-pills-list">
             {holes.map((h, idx) => {
               const isActive = currentHoleIndex === idx;
-              const isCompleted = players.every(
-                (p) => typeof p.scores[idx] === "number" && p.scores[idx] > 0
+              const isCompleted = players.every((p) =>
+                isScoreRecorded(p.scores[idx], scoreMode)
               );
 
               return (
                 <button
                   key={idx}
                   type="button"
-                  className={`game-hole-pill ${isActive ? "active" : ""} ${isCompleted && !isActive ? "completed" : ""}`}
+                  className={`game-hole-pill ${isActive ? "active" : ""} ${
+                    isCompleted && !isActive ? "completed" : ""
+                  }`}
                   onClick={() => handleJumpToHole(idx)}
                 >
                   {h.number}
@@ -200,7 +263,11 @@ export default function GameScreen({
             type="button"
             className="btn-hole-nav-arrow"
             onClick={handleNextHole}
-            title={currentHoleIndex === totalHoles - 1 ? getT("finishRoundBtn", {}, "Finish Round") : getT("nextHoleBtn", {}, "Next Hole")}
+            title={
+              currentHoleIndex === totalHoles - 1
+                ? getT("finishRoundBtn", {}, "Finish Round")
+                : getT("nextHoleBtn", {}, "Next Hole")
+            }
             aria-label="Next Hole"
           >
             ›
@@ -215,7 +282,11 @@ export default function GameScreen({
               style={{ backgroundColor: honorsPlayer.color }}
             />
             <span>
-              {getT("holeTeeHonors", { name: honorsPlayer.name }, `Tee honors: ${honorsPlayer.name}`)}
+              {getT(
+                "holeTeeHonors",
+                { name: honorsPlayer.name },
+                `Tee honors: ${honorsPlayer.name}`
+              )}
             </span>
           </div>
         )}
@@ -230,8 +301,9 @@ export default function GameScreen({
 
             const isTurn = pIdx === activePlayerIndex;
             const holeScore = player.scores[currentHoleIndex];
-            const isScored = typeof holeScore === "number" && holeScore > 0;
-            const stats = calculatePlayerStats(player, holes, course.parTotal);
+            const isScored = isScoreRecorded(holeScore, scoreMode);
+            const scoreClass = getHoleScoreClass(holeScore, scoreMode, currentHolePar);
+            const stats = calculatePlayerStats(player, holes, course.parTotal, scoreMode);
 
             return (
               <div
@@ -240,9 +312,7 @@ export default function GameScreen({
                 onClick={() => setActivePlayerIndex(pIdx)}
               >
                 <div className="game-player-card-left">
-                  <div className="game-player-order-badge">
-                    {orderIdx + 1}.
-                  </div>
+                  <div className="game-player-order-badge">{orderIdx + 1}.</div>
                   <div
                     className="game-player-color-avatar"
                     style={{ backgroundColor: player.color }}
@@ -255,22 +325,59 @@ export default function GameScreen({
                       {isTurn && (
                         <span
                           className="game-player-turn-tag"
-                          style={{ borderColor: player.color, color: player.color }}
+                          style={{
+                            borderColor: player.color,
+                            color: player.color
+                          }}
                         >
                           {getT("playerTurnLabel", { name: player.name }, "Turn")}
                         </span>
                       )}
                     </div>
                     <div className="game-player-stats-subtext">
-                      {course.parTotal && stats.scoreVsPar !== null ? (
+                      {scoreMode === "relative" ? (
+                        stats.scoreVsPar !== null ? (
+                          <span
+                            className={`game-vs-par-badge ${
+                              stats.scoreVsPar < 0
+                                ? "under-par"
+                                : stats.scoreVsPar > 0
+                                ? "over-par"
+                                : "even-par"
+                            }`}
+                          >
+                            {getT(
+                              "totalScoreVsParLabel",
+                              { score: formatScoreVsPar(stats.scoreVsPar) },
+                              `Round: ${formatScoreVsPar(stats.scoreVsPar)}`
+                            )}
+                          </span>
+                        ) : (
+                          <span>-</span>
+                        )
+                      ) : course.parTotal && stats.scoreVsPar !== null ? (
                         <>
-                          <span>{stats.totalThrows} {getT("throwsUnitLabel", {}, "throws")}</span>
-                          <span className={`game-vs-par-badge ${stats.scoreVsPar < 0 ? "under-par" : stats.scoreVsPar > 0 ? "over-par" : "even-par"}`}>
+                          <span>
+                            {stats.totalThrows}{" "}
+                            {getT("throwsUnitLabel", {}, "throws")}
+                          </span>
+                          <span
+                            className={`game-vs-par-badge ${
+                              stats.scoreVsPar < 0
+                                ? "under-par"
+                                : stats.scoreVsPar > 0
+                                ? "over-par"
+                                : "even-par"
+                            }`}
+                          >
                             {formatScoreVsPar(stats.scoreVsPar)}
                           </span>
                         </>
                       ) : (
-                        <span>{stats.totalThrows} {getT("throwsUnitLabel", {}, "throws")}</span>
+                        <span>
+                          {stats.totalThrows}{" "}
+                          {getT("throwsUnitLabel", {}, "throws")}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -278,10 +385,12 @@ export default function GameScreen({
 
                 <div className="game-player-card-right">
                   <div
-                    className={`game-throw-box ${isScored ? "scored" : "unscored"} ${isTurn ? "active-box" : ""}`}
+                    className={`game-throw-box ${
+                      isScored ? `scored ${scoreClass}` : "unscored"
+                    } ${isTurn ? "active-box" : ""}`}
                     style={isTurn ? { borderColor: player.color } : {}}
                   >
-                    {isScored ? holeScore : "-"}
+                    {formatHoleScore(holeScore, scoreMode)}
                   </div>
                 </div>
               </div>
@@ -292,29 +401,59 @@ export default function GameScreen({
         <div className="game-status-hint">
           {allScoredCurrentHole
             ? getT("allPlayersCompletedHole", {}, "All players recorded on this hole.")
-            : getT("tapToEditPlayerScore", {}, "Tap player to record throws:")}
+            : getT("tapToEditPlayerScore", {}, "Tap player to record score:")}
         </div>
       </section>
 
-      {/* 3. Bottom Keypad: Tactile Numeric Throws Keypad & Controls */}
+      {/* 3. Bottom Keypad: Tactile Keypad Card & Controls */}
       <footer className="keypad card game-keypad-card">
-        {/* Keypad Grid 1..8 */}
-        <div className="keypad-grid" id="keypad">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
-            const isSelected = isCurrentScoreSet && activeHoleScore === num;
-            return (
-              <button
-                key={num}
-                type="button"
-                className={`key ${isSelected ? "active" : ""}`}
-                data-value={num}
-                onClick={() => handleSetScore(num)}
-              >
-                {num}
-              </button>
-            );
-          })}
-        </div>
+        {scoreMode === "relative" ? (
+          /* Relative Score Keypad Grid (HIO, -2, -1, E, +1, +2, +3, Custom) */
+          <div className="keypad-grid relative-grid" id="keypad">
+            {RELATIVE_SCORE_BUTTONS.map((btn) => {
+              const isSelected =
+                isCurrentScoreSet &&
+                (btn.val === activeHoleScore ||
+                  (btn.isCustom && typeof activeHoleScore === "number" && activeHoleScore >= 4));
+
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  className={`key key-relative ${btn.className} ${isSelected ? "active" : ""}`}
+                  onClick={() => {
+                    if (btn.isCustom) {
+                      setIsCustomScoreModalOpen(true);
+                    } else {
+                      handleSetScore(btn.val);
+                    }
+                  }}
+                >
+                  <span className="key-rel-label">{getT(btn.labelKey, {}, btn.badge)}</span>
+                  <span className="key-rel-badge">{btn.badge}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          /* Classic Throws Keypad Grid 1..8 */
+          <div className="keypad-grid" id="keypad">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
+              const isSelected = isCurrentScoreSet && activeHoleScore === num;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  className={`key ${isSelected ? "active" : ""}`}
+                  data-value={num}
+                  onClick={() => handleSetScore(num)}
+                >
+                  {num}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Bottom Actions Row: Stepper and Next Action */}
         <div className="keypad-bottom-row">
@@ -322,8 +461,8 @@ export default function GameScreen({
             type="button"
             className="btn-stepper"
             onClick={() => handleStep(-1)}
-            title="Decrease throws"
-            aria-label="Decrease throws"
+            title="Decrease score"
+            aria-label="Decrease score"
           >
             -
           </button>
@@ -331,8 +470,8 @@ export default function GameScreen({
             type="button"
             className="btn-stepper"
             onClick={() => handleStep(1)}
-            title="Increase throws"
-            aria-label="Increase throws"
+            title="Increase score"
+            aria-label="Increase score"
           >
             +
           </button>
@@ -361,7 +500,9 @@ export default function GameScreen({
               className="btn-next-action secondary"
               onClick={() => {
                 const nextUnscored = teeOrder.find(
-                  (pIdx) => typeof players[pIdx].scores[currentHoleIndex] !== "number" && pIdx !== activePlayerIndex
+                  (pIdx) =>
+                    !isScoreRecorded(players[pIdx].scores[currentHoleIndex], scoreMode) &&
+                    pIdx !== activePlayerIndex
                 );
                 if (nextUnscored !== undefined) {
                   setActivePlayerIndex(nextUnscored);
@@ -378,6 +519,77 @@ export default function GameScreen({
         </div>
       </footer>
 
+      {/* Custom Score Modal (+4 to +12 in a 3x3 Grid) */}
+      {isCustomScoreModalOpen && (
+        <div
+          className="modal-overlay"
+          onClick={() => setIsCustomScoreModalOpen(false)}
+        >
+          <div
+            className="modal-card custom-score-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="modal-header">
+              <div>
+                <h2>{getT("customScoreModalTitle", {}, "Custom Score (+4 ... +12)")}</h2>
+                <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                  {activePlayer?.name} • {getT("holeIndicator", { current: currentHole.number, total: totalHoles }, `Hole ${currentHole.number}`)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setIsCustomScoreModalOpen(false)}
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="modal-body">
+              <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: "14px" }}>
+                {getT("customScoreModalSubtitle", {}, "Select hole score relative to par:")}
+              </p>
+
+              <div className="custom-score-3x3-grid">
+                {CUSTOM_SCORE_GRID_VALUES.map((row, rowIdx) => (
+                  <div key={rowIdx} className="custom-score-row">
+                    {row.map((scoreVal) => {
+                      const isSelected = activeHoleScore === scoreVal;
+                      return (
+                        <button
+                          key={scoreVal}
+                          type="button"
+                          className={`custom-score-grid-btn ${isSelected ? "selected" : ""}`}
+                          onClick={() => {
+                            handleSetScore(scoreVal, true);
+                            setIsCustomScoreModalOpen(false);
+                          }}
+                        >
+                          +{scoreVal}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ width: "100%" }}
+                onClick={() => setIsCustomScoreModalOpen(false)}
+              >
+                {getT("cancelBtn", {}, "Cancel")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Full Scorecard Modal */}
       <ScorecardModal
         isOpen={isScorecardOpen}
@@ -385,6 +597,7 @@ export default function GameScreen({
         course={course}
         players={players}
         currentHoleIndex={currentHoleIndex}
+        scoreMode={scoreMode}
         onJumpToHole={handleJumpToHole}
         t={t}
       />
@@ -394,6 +607,7 @@ export default function GameScreen({
         isOpen={isEndGameModalOpen}
         course={course}
         players={players}
+        scoreMode={scoreMode}
         onNewGame={onNewGame}
         t={t}
       />

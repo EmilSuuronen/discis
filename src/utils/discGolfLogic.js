@@ -8,6 +8,7 @@ export function createDefaultHoles(count = 18) {
   for (let i = 1; i <= validCount; i++) {
     holes.push({
       number: i,
+      par: 3,
       distanceMeters: null,
       distanceFeet: null
     });
@@ -16,12 +17,89 @@ export function createDefaultHoles(count = 18) {
 }
 
 /**
+ * Check if a hole score is recorded for a player
+ * @param {*} score 
+ * @param {string} scoreMode 
+ */
+export function isScoreRecorded(score, scoreMode = "relative") {
+  if (score === null || score === undefined) return false;
+  if (scoreMode === "relative") {
+    return typeof score === "number" || typeof score === "string";
+  }
+  return typeof score === "number" && !isNaN(score) && score > 0;
+}
+
+/**
+ * Get numerical +/- differential relative to par for a recorded score
+ * @param {*} score 
+ * @param {string} scoreMode 
+ * @param {number} holePar 
+ */
+export function getScoreDiff(score, scoreMode = "relative", holePar = 3) {
+  if (!isScoreRecorded(score, scoreMode)) return null;
+  const par = typeof holePar === "number" && holePar > 0 ? holePar : 3;
+
+  if (scoreMode === "relative") {
+    if (score === "HIO") {
+      return 1 - par; // e.g. -2 on par 3
+    }
+    const num = parseInt(score, 10);
+    return isNaN(num) ? 0 : num;
+  }
+
+  // Throws mode
+  const throws = parseInt(score, 10);
+  return isNaN(throws) ? null : throws - par;
+}
+
+/**
+ * Format a hole score for display
+ * @param {*} score 
+ * @param {string} scoreMode 
+ */
+export function formatHoleScore(score, scoreMode = "relative") {
+  if (!isScoreRecorded(score, scoreMode)) return "-";
+
+  if (scoreMode === "relative") {
+    if (score === "HIO") return "HIO";
+    const num = parseInt(score, 10);
+    if (isNaN(num)) return "-";
+    if (num === 0) return "E";
+    if (num > 0) return `+${num}`;
+    return `${num}`;
+  }
+
+  return `${score}`;
+}
+
+/**
+ * Get badge/color class for a score
+ * @param {*} score 
+ * @param {string} scoreMode 
+ * @param {number} holePar 
+ */
+export function getHoleScoreClass(score, scoreMode = "relative", holePar = 3) {
+  if (!isScoreRecorded(score, scoreMode)) return "";
+  const diff = getScoreDiff(score, scoreMode, holePar);
+  if (diff === null) return "";
+
+  if (score === "HIO" || score === 1) return "score-ace";
+  if (diff <= -2) return "score-eagle";
+  if (diff === -1) return "score-birdie";
+  if (diff === 0) return "score-par";
+  if (diff === 1) return "score-bogey";
+  if (diff === 2) return "score-double-bogey";
+  return "score-triple-plus";
+}
+
+/**
  * Calculate statistics for a player
  * @param {Object} player Player object with scores array
  * @param {Array} courseHoles Array of holes
  * @param {number|null} courseParTotal Total course par if available
+ * @param {string} scoreMode 'relative' (default) or 'throws'
  */
-export function calculatePlayerStats(player, courseHoles = [], courseParTotal = null) {
+export function calculatePlayerStats(player, courseHoles = [], courseParTotal = null, scoreMode = "relative") {
   if (!player || !Array.isArray(player.scores)) {
     return {
       totalThrows: 0,
@@ -35,34 +113,60 @@ export function calculatePlayerStats(player, courseHoles = [], courseParTotal = 
   }
 
   let totalThrows = 0;
+  let totalRelativeDiff = 0;
   let completedHoles = 0;
   let aces = 0;
   let lowestThrow = null;
   let highestThrow = null;
 
-  courseHoles.forEach((_, idx) => {
+  courseHoles.forEach((hole, idx) => {
     const score = player.scores[idx];
-    if (typeof score === "number" && !isNaN(score) && score > 0) {
-      totalThrows += score;
+    if (isScoreRecorded(score, scoreMode)) {
       completedHoles++;
+      const holePar = typeof hole?.par === "number" && hole.par > 0 ? hole.par : 3;
+      const diff = getScoreDiff(score, scoreMode, holePar);
 
-      if (score === 1) {
+      if (score === "HIO" || score === 1) {
         aces++;
       }
-      if (lowestThrow === null || score < lowestThrow) {
-        lowestThrow = score;
-      }
-      if (highestThrow === null || score > highestThrow) {
-        highestThrow = score;
+
+      if (scoreMode === "relative") {
+        totalRelativeDiff += diff;
+        const estimatedThrows = score === "HIO" ? 1 : Math.max(1, holePar + diff);
+        totalThrows += estimatedThrows;
+
+        if (lowestThrow === null || estimatedThrows < lowestThrow) {
+          lowestThrow = estimatedThrows;
+        }
+        if (highestThrow === null || estimatedThrows > highestThrow) {
+          highestThrow = estimatedThrows;
+        }
+      } else {
+        const throws = typeof score === "number" ? score : parseInt(score, 10) || 0;
+        totalThrows += throws;
+        totalRelativeDiff += diff;
+
+        if (lowestThrow === null || throws < lowestThrow) {
+          lowestThrow = throws;
+        }
+        if (highestThrow === null || throws > highestThrow) {
+          highestThrow = throws;
+        }
       }
     }
   });
 
-  const isFullRound = courseHoles.length > 0 && completedHoles === courseHoles.length;
+  // Calculate score vs par:
+  // In relative mode, it directly equals the sum of user-inputted +/- scores.
+  // In throws mode, if courseParTotal exists, it is totalThrows - courseParTotal.
   let scoreVsPar = null;
-  if (courseParTotal != null && typeof courseParTotal === "number" && courseParTotal > 0) {
-    if (isFullRound || completedHoles > 0) {
+  if (completedHoles > 0) {
+    if (scoreMode === "relative") {
+      scoreVsPar = totalRelativeDiff;
+    } else if (courseParTotal != null && typeof courseParTotal === "number" && courseParTotal > 0) {
       scoreVsPar = totalThrows - courseParTotal;
+    } else {
+      scoreVsPar = totalRelativeDiff;
     }
   }
 
@@ -95,9 +199,9 @@ export function formatScoreVsPar(scoreVsPar) {
 /**
  * Get leaderboards / rankings for all players
  */
-export function calculateLeaderboard(players, courseHoles = [], courseParTotal = null) {
+export function calculateLeaderboard(players, courseHoles = [], courseParTotal = null, scoreMode = "relative") {
   const evaluated = players.map((player, index) => {
-    const stats = calculatePlayerStats(player, courseHoles, courseParTotal);
+    const stats = calculatePlayerStats(player, courseHoles, courseParTotal, scoreMode);
     return {
       playerIndex: index,
       name: player.name,
@@ -106,22 +210,28 @@ export function calculateLeaderboard(players, courseHoles = [], courseParTotal =
     };
   });
 
-  // Sort by completed holes descending, then total throws ascending (lowest throws wins)
+  // Sort by completed holes descending, then scoreVsPar ascending (or total throws)
   evaluated.sort((a, b) => {
     if (a.completedHoles !== b.completedHoles) {
       return b.completedHoles - a.completedHoles;
     }
-    return a.totalThrows - b.totalThrows;
+    const scoreA = a.scoreVsPar !== null ? a.scoreVsPar : a.totalThrows;
+    const scoreB = b.scoreVsPar !== null ? b.scoreVsPar : b.totalThrows;
+    return scoreA - scoreB;
   });
 
   // Assign rankings with ties
   const ranked = evaluated.map((p, i, arr) => {
+    const prev = arr[i - 1];
+    const prevScore = prev ? (prev.scoreVsPar !== null ? prev.scoreVsPar : prev.totalThrows) : null;
+    const currScore = p.scoreVsPar !== null ? p.scoreVsPar : p.totalThrows;
+
     if (
       i > 0 &&
-      p.totalThrows === arr[i - 1].totalThrows &&
-      p.completedHoles === arr[i - 1].completedHoles
+      currScore === prevScore &&
+      p.completedHoles === prev.completedHoles
     ) {
-      return { ...p, rank: arr[i - 1].rank, isTied: true };
+      return { ...p, rank: prev.rank, isTied: true };
     }
     return { ...p, rank: i + 1, isTied: false };
   });
@@ -135,16 +245,22 @@ export function calculateLeaderboard(players, courseHoles = [], courseParTotal =
  * On hole N > 1: player with best (lowest) score on previous hole throws first.
  * If tied, retain previous hole order.
  */
-export function getTeeOrder(players, currentHoleIdx) {
+export function getTeeOrder(players, currentHoleIdx, scoreMode = "relative") {
   if (currentHoleIdx === 0 || !players || players.length === 0) {
     return players.map((_, i) => i);
   }
 
   const prevHoleIdx = currentHoleIdx - 1;
-  const playerScores = players.map((p, idx) => ({
-    originalIndex: idx,
-    score: typeof p.scores[prevHoleIdx] === "number" ? p.scores[prevHoleIdx] : 999
-  }));
+  const playerScores = players.map((p, idx) => {
+    const score = p.scores[prevHoleIdx];
+    const diff = isScoreRecorded(score, scoreMode)
+      ? (score === "HIO" ? -2 : typeof score === "number" ? score : 0)
+      : 999;
+    return {
+      originalIndex: idx,
+      score: diff
+    };
+  });
 
   // Stable sort by previous hole score
   playerScores.sort((a, b) => a.score - b.score);

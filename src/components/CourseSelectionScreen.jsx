@@ -57,6 +57,7 @@ export default function CourseSelectionScreen({
   // Course Customizer Modal State
   const [selectedCourseForSetup, setSelectedCourseForSetup] = useState(null);
   const [configuredHoleCount, setConfiguredHoleCount] = useState(18);
+  const [selectedScoreMode, setSelectedScoreMode] = useState("relative");
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
 
   // Custom Course Builder Modal
@@ -64,11 +65,13 @@ export default function CourseSelectionScreen({
   const [newCourseName, setNewCourseName] = useState("");
   const [newCourseHoles, setNewCourseHoles] = useState(18);
   const [newCourseTotalPar, setNewCourseTotalPar] = useState(54);
+  const [customScoreMode, setCustomScoreMode] = useState("relative");
 
   const handleOpenCustomBuilder = () => {
     setNewCourseName("");
     setNewCourseHoles(18);
     setNewCourseTotalPar(54);
+    setCustomScoreMode("relative");
     setIsCustomBuilderOpen(true);
   };
 
@@ -195,11 +198,12 @@ export default function CourseSelectionScreen({
     const holeCount =
       course.primary_layout?.holes || course.holes || 18;
     setConfiguredHoleCount(holeCount);
+    setSelectedScoreMode("relative");
     setIsConfigModalOpen(true);
   };
 
   // Start Round with configured course
-  const handleStartRound = (course, holesCount) => {
+  const handleStartRound = (course, holesCount, scoreMode = "relative") => {
     const finalHoles = createDefaultHoles(holesCount);
 
     let parTotal = null;
@@ -220,6 +224,7 @@ export default function CourseSelectionScreen({
       holesCount: holesCount,
       holes: finalHoles,
       parTotal: parTotal,
+      scoreMode: scoreMode || "relative",
       attributes: course.attributes || null
     };
 
@@ -251,6 +256,7 @@ export default function CourseSelectionScreen({
       locality: getT("customCourseTab", {}, "Custom Course"),
       holes: holeCount,
       parTotal: customPar,
+      scoreMode: customScoreMode || "relative",
       operational_status: "open",
       confidence_score: 1.0,
       verification_strength: "strong",
@@ -665,6 +671,41 @@ export default function CourseSelectionScreen({
                 ))}
               </div>
 
+              {/* Score Keeping Mode Selector */}
+              <div style={{ marginTop: "16px", marginBottom: "16px" }}>
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "8px" }}>
+                  {getT("scoreModeLabel", {}, "Score Keeping Mode")}
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className={`btn ${selectedScoreMode === "relative" ? "btn-primary" : "btn-secondary"}`}
+                    style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "10px", textAlign: "left" }}
+                    onClick={() => setSelectedScoreMode("relative")}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: "0.88rem" }}>
+                      {getT("scoreModeRelative", {}, "Relation to Par (+/-)")}
+                    </span>
+                    <span style={{ fontSize: "0.72rem", opacity: 0.8, marginTop: "2px" }}>
+                      {getT("scoreModeRelativeDesc", {}, "Track Birdie, Par, Bogey (Default)")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${selectedScoreMode === "throws" ? "btn-primary" : "btn-secondary"}`}
+                    style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "10px", textAlign: "left" }}
+                    onClick={() => setSelectedScoreMode("throws")}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: "0.88rem" }}>
+                      {getT("scoreModeThrows", {}, "Total Throws (1, 2, 3...)")}
+                    </span>
+                    <span style={{ fontSize: "0.72rem", opacity: 0.8, marginTop: "2px" }}>
+                      {getT("scoreModeThrowsDesc", {}, "Track total throw count")}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               {(selectedCourseForSetup.primary_layout?.par_total || selectedCourseForSetup.parTotal) && (
                 <div style={{ background: "var(--row-bg)", padding: "12px", borderRadius: "8px", border: "1px solid var(--card-border)", fontSize: "0.88rem", display: "flex", justifyContent: "space-between" }}>
                   <span style={{ color: "var(--muted)", fontWeight: 600 }}>{getT("courseParLabel", {}, "Course Par")}:</span>
@@ -689,7 +730,8 @@ export default function CourseSelectionScreen({
                 onClick={() =>
                   handleStartRound(
                     selectedCourseForSetup,
-                    configuredHoleCount
+                    configuredHoleCount,
+                    selectedScoreMode
                   )
                 }
               >
@@ -861,6 +903,41 @@ export default function CourseSelectionScreen({
                       Par {p}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Score Keeping Mode Selector */}
+              <div style={{ marginTop: "14px" }}>
+                <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
+                  {getT("scoreModeLabel", {}, "Score Keeping Mode")}
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className={`btn ${customScoreMode === "relative" ? "btn-primary" : "btn-secondary"}`}
+                    style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "10px", textAlign: "left" }}
+                    onClick={() => setCustomScoreMode("relative")}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: "0.88rem" }}>
+                      {getT("scoreModeRelative", {}, "Relation to Par (+/-)")}
+                    </span>
+                    <span style={{ fontSize: "0.72rem", opacity: 0.8, marginTop: "2px" }}>
+                      {getT("scoreModeRelativeDesc", {}, "Track Birdie, Par, Bogey (Default)")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${customScoreMode === "throws" ? "btn-primary" : "btn-secondary"}`}
+                    style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "10px", textAlign: "left" }}
+                    onClick={() => setCustomScoreMode("throws")}
+                  >
+                    <span style={{ fontWeight: 800, fontSize: "0.88rem" }}>
+                      {getT("scoreModeThrows", {}, "Total Throws (1, 2, 3...)")}
+                    </span>
+                    <span style={{ fontSize: "0.72rem", opacity: 0.8, marginTop: "2px" }}>
+                      {getT("scoreModeThrowsDesc", {}, "Track total throw count")}
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>

@@ -25,9 +25,16 @@ export const SAVED_GAMES_KEY = "discis_saved_games";
 export const THEME_STORAGE_KEY = "discis_theme";
 export const LANG_STORAGE_KEY = "discis_language";
 export const UNIT_STORAGE_KEY = "discis_unit";
+export const SCORE_MODE_STORAGE_KEY = "discis_default_score_mode";
 export const CUSTOM_COURSES_KEY = "discis_custom_courses";
 export const RECENT_PLAYERS_KEY = "discis_recent_players";
 export const API_CACHE_KEY_PREFIX = "discis_api_cache_";
+
+// Score Keeping Modes
+export const SCORE_MODES = {
+  RELATIVE: "relative", // Default: Quick Relative to Par (HIO, -2, -1, E, +1, +2, +3, Custom)
+  THROWS: "throws"      // Classic: Total Throws (1..8)
+};
 
 // Theme Definitions with Dark Orange as Default
 export const THEME_CONFIGS = [
@@ -63,15 +70,34 @@ export const THEME_CONFIGS = [
   }
 ];
 
+// Relative score button configurations for keypad
+export const RELATIVE_SCORE_BUTTONS = [
+  { id: "hio", val: "HIO", diff: -2, isAce: true, labelKey: "scoreHio", badge: "★", className: "key-hio" },
+  { id: "eagle", val: -2, diff: -2, labelKey: "scoreEagle", badge: "-2", className: "key-eagle" },
+  { id: "birdie", val: -1, diff: -1, labelKey: "scoreBirdie", badge: "-1", className: "key-birdie" },
+  { id: "par", val: 0, diff: 0, labelKey: "scorePar", badge: "E", className: "key-par" },
+  { id: "bogey", val: 1, diff: 1, labelKey: "scoreBogey", badge: "+1", className: "key-bogey" },
+  { id: "doubleBogey", val: 2, diff: 2, labelKey: "scoreDoubleBogey", badge: "+2", className: "key-double-bogey" },
+  { id: "tripleBogey", val: 3, diff: 3, labelKey: "scoreTripleBogey", badge: "+3", className: "key-triple-bogey" },
+  { id: "custom", val: "CUSTOM", isCustom: true, labelKey: "scoreCustom", badge: "+4..12", className: "key-custom-btn" }
+];
+
+// Custom 3x3 Grid values for +4 to +12
+export const CUSTOM_SCORE_GRID_VALUES = [
+  [4, 5, 6],
+  [7, 8, 9],
+  [10, 11, 12]
+];
+
 // Score definitions relative to Par
 export const SCORE_TYPES = {
   ACE: { diff: -2, label: "Ace (Hole in 1)", shortLabel: "Ace", color: "#ec4899", bg: "rgba(236,72,153,0.18)" },
-  EAGLE: { diff: -2, label: "Eagle (-2)", shortLabel: "-2 Eagle", color: "#8b5cf6", bg: "rgba(139,92,246,0.18)" },
+  EAGLE: { diff: -2, label: "Eagle (-2)", shortLabel: "-2 Eagle", color: "#06b6d4", bg: "rgba(6,182,212,0.18)" },
   BIRDIE: { diff: -1, label: "Birdie (-1)", shortLabel: "-1 Birdie", color: "#10b981", bg: "rgba(16,185,129,0.18)" },
-  PAR: { diff: 0, label: "Par (E)", shortLabel: "Par", color: "#3877d3", bg: "rgba(56,119,211,0.18)" },
+  PAR: { diff: 0, label: "Par (E)", shortLabel: "Par", color: "#ffffff", bg: "rgba(255,255,255,0.12)" },
   BOGEY: { diff: 1, label: "Bogey (+1)", shortLabel: "+1 Bogey", color: "#f97316", bg: "rgba(249,115,22,0.18)" },
   DOUBLE_BOGEY: { diff: 2, label: "Double Bogey (+2)", shortLabel: "+2 Double", color: "#ef4444", bg: "rgba(239,68,68,0.18)" },
-  TRIPLE_PLUS: { diff: 3, label: "Triple+ (+3)", shortLabel: "+3 Triple+", color: "#991b1b", bg: "rgba(153,27,27,0.18)" }
+  TRIPLE_PLUS: { diff: 3, label: "Triple+ (+3)", shortLabel: "+3 Triple+", color: "#dc2626", bg: "rgba(220,38,38,0.18)" }
 };
 
 // Fallback curated courses for instant offline play without network

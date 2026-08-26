@@ -198,6 +198,7 @@ export default function App() {
         parTotal: defaultCourse.primary_layout?.par_total || 54
       },
       players: initialPlayers,
+      scoreMode: "relative",
       currentHoleIndex: 0,
       timestamp: Date.now(),
       status: "in_progress",
@@ -227,6 +228,7 @@ export default function App() {
         parTotal: typeof course.parTotal === "number" ? course.parTotal : (course.primary_layout?.par_total || null)
       },
       players: initialPlayers,
+      scoreMode: course.scoreMode || "relative",
       currentHoleIndex: 0,
       timestamp: Date.now(),
       status: "in_progress",

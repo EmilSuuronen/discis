@@ -9,6 +9,7 @@ export default function EndGameModal({
   isOpen,
   course,
   players,
+  scoreMode = "relative",
   onNewGame,
   t
 }) {
@@ -18,8 +19,9 @@ export default function EndGameModal({
 
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
   const holes = course.holes || [];
+  const isRelative = scoreMode === "relative";
   const hasParTotal = typeof course.parTotal === "number" && course.parTotal > 0;
-  const leaderboard = calculateLeaderboard(players, holes, course.parTotal);
+  const leaderboard = calculateLeaderboard(players, holes, course.parTotal, scoreMode);
   const winner = leaderboard[0];
 
   const handleShare = () => {
@@ -30,8 +32,12 @@ export default function EndGameModal({
 
       leaderboard.forEach((p) => {
         const placeStr = p.isTied ? `T${p.rank}` : `${p.rank}.`;
-        const vsParStr = hasParTotal && p.scoreVsPar !== null ? ` (${formatScoreVsPar(p.scoreVsPar)})` : "";
-        text += `${placeStr} ${p.name}: ${p.totalThrows} throws${vsParStr}\n`;
+        const vsParStr = p.scoreVsPar !== null ? ` (${formatScoreVsPar(p.scoreVsPar)})` : "";
+        if (isRelative) {
+          text += `${placeStr} ${p.name}: ${formatScoreVsPar(p.scoreVsPar)}\n`;
+        } else {
+          text += `${placeStr} ${p.name}: ${p.totalThrows} throws${vsParStr}\n`;
+        }
       });
 
       text += `\nTracked with Discis - Disc Golf Scorecard`;
@@ -85,9 +91,28 @@ export default function EndGameModal({
               <h3 style={{ fontSize: "1.15rem", color: "var(--text)", fontWeight: 800 }}>
                 {getT("winnerAnnounce", { name: winner.name }, `${winner.name} wins!`)}
               </h3>
-              <p style={{ fontSize: "0.88rem", color: "var(--accent)", marginTop: "4px", fontWeight: 700 }}>
-                {getT("totalThrowsCount", { throws: winner.totalThrows }, `${winner.totalThrows} throws`)}
-                {hasParTotal && winner.scoreVsPar !== null && ` (${formatScoreVsPar(winner.scoreVsPar)})`}
+              <p style={{ fontSize: "1.05rem", color: "var(--accent)", marginTop: "4px", fontWeight: 800 }}>
+                {isRelative ? (
+                  winner.scoreVsPar !== null ? (
+                    <span
+                      style={{
+                        color:
+                          winner.scoreVsPar < 0
+                            ? "var(--good)"
+                            : winner.scoreVsPar > 0
+                            ? "var(--danger)"
+                            : "var(--text)"
+                      }}
+                    >
+                      {formatScoreVsPar(winner.scoreVsPar)}
+                    </span>
+                  ) : "-"
+                ) : (
+                  <>
+                    {getT("totalThrowsCount", { throws: winner.totalThrows }, `${winner.totalThrows} throws`)}
+                    {hasParTotal && winner.scoreVsPar !== null && ` (${formatScoreVsPar(winner.scoreVsPar)})`}
+                  </>
+                )}
               </p>
             </div>
           )}
@@ -106,7 +131,9 @@ export default function EndGameModal({
                   </div>
                   <div className="podium-name">{leaderboard[1].name}</div>
                   <div className="podium-score">
-                    {hasParTotal && leaderboard[1].scoreVsPar !== null
+                    {isRelative
+                      ? formatScoreVsPar(leaderboard[1].scoreVsPar)
+                      : hasParTotal && leaderboard[1].scoreVsPar !== null
                       ? formatScoreVsPar(leaderboard[1].scoreVsPar)
                       : `${leaderboard[1].totalThrows}`}
                   </div>
@@ -125,7 +152,9 @@ export default function EndGameModal({
                   </div>
                   <div className="podium-name">{leaderboard[0].name}</div>
                   <div className="podium-score">
-                    {hasParTotal && leaderboard[0].scoreVsPar !== null
+                    {isRelative
+                      ? formatScoreVsPar(leaderboard[0].scoreVsPar)
+                      : hasParTotal && leaderboard[0].scoreVsPar !== null
                       ? formatScoreVsPar(leaderboard[0].scoreVsPar)
                       : `${leaderboard[0].totalThrows}`}
                   </div>
@@ -144,7 +173,9 @@ export default function EndGameModal({
                   </div>
                   <div className="podium-name">{leaderboard[2].name}</div>
                   <div className="podium-score">
-                    {hasParTotal && leaderboard[2].scoreVsPar !== null
+                    {isRelative
+                      ? formatScoreVsPar(leaderboard[2].scoreVsPar)
+                      : hasParTotal && leaderboard[2].scoreVsPar !== null
                       ? formatScoreVsPar(leaderboard[2].scoreVsPar)
                       : `${leaderboard[2].totalThrows}`}
                   </div>
@@ -187,15 +218,17 @@ export default function EndGameModal({
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-                      {getT("totalThrowsCount", { throws: p.totalThrows }, `${p.totalThrows} throws`)}
-                    </span>
-                    {hasParTotal && p.scoreVsPar !== null && (
+                    {!isRelative && (
+                      <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                        {getT("totalThrowsCount", { throws: p.totalThrows }, `${p.totalThrows} throws`)}
+                      </span>
+                    )}
+                    {p.scoreVsPar !== null && (
                       <span
                         style={{
                           fontFamily: "Outfit, sans-serif",
                           fontWeight: 800,
-                          fontSize: "1rem",
+                          fontSize: "1.05rem",
                           color:
                             p.scoreVsPar < 0
                               ? "var(--good)"
@@ -221,15 +254,21 @@ export default function EndGameModal({
             {winner && (
               <div className="stats-grid">
                 <div className="stat-box">
-                  <div className="stat-box-value" style={{ color: "var(--accent)" }}>{winner.totalThrows}</div>
-                  <div className="stat-box-label">{getT("statTotalThrows", {}, "Total Throws")}</div>
+                  <div className="stat-box-value" style={{ color: "var(--accent)" }}>
+                    {isRelative ? formatScoreVsPar(winner.scoreVsPar) : winner.totalThrows}
+                  </div>
+                  <div className="stat-box-label">
+                    {isRelative ? getT("scoreModeRelative", {}, "Round Score") : getT("statTotalThrows", {}, "Total Throws")}
+                  </div>
                 </div>
                 <div className="stat-box">
-                  <div className="stat-box-value" style={{ color: "var(--text)" }}>{winner.avgThrowsPerHole}</div>
-                  <div className="stat-box-label">{getT("statAvgHole", {}, "Avg / Hole")}</div>
+                  <div className="stat-box-value" style={{ color: "var(--text)" }}>{winner.completedHoles}</div>
+                  <div className="stat-box-label">{getT("holesCount", { count: winner.completedHoles }, "Holes")}</div>
                 </div>
                 <div className="stat-box">
-                  <div className="stat-box-value" style={{ color: "var(--good)" }}>{winner.lowestThrow || "-"}</div>
+                  <div className="stat-box-value" style={{ color: "var(--good)" }}>
+                    {winner.lowestThrow !== null ? formatHoleScore(winner.lowestThrow, scoreMode) : "-"}
+                  </div>
                   <div className="stat-box-label">{getT("statBestHole", {}, "Best Hole")}</div>
                 </div>
                 <div className="stat-box">
