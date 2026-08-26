@@ -480,57 +480,56 @@ export default function PuttingCanvas3D({
     return texture;
   };
 
-  // Helper: Build 3D Putter Disc with Realistic Rounded Bevel Profile & Flatter Aerodynamic Body
+  // Helper: Build 3D Putter Disc with Realistic Rounded Bevels & Flatter Aerodynamic Body
   const buildDisc3D = () => {
     const group = new THREE.Group();
 
-    // 1. Cross-section profile for authentic rounded putter disc (revolved 360°)
-    const points = [
-      new THREE.Vector2(0.000, 0.0065),  // center dome top
-      new THREE.Vector2(0.040, 0.0062),  // dome plate
-      new THREE.Vector2(0.080, 0.0055),  // mid flight plate
-      new THREE.Vector2(0.105, 0.0044),  // outer flight plate
-      new THREE.Vector2(0.118, 0.0030),  // shoulder curve start
-      new THREE.Vector2(0.126, 0.0016),  // upper rounded nose
-      new THREE.Vector2(0.129, 0.0000),  // apex of rounded rim nose (smooth round edge)
-      new THREE.Vector2(0.126, -0.0018), // lower rounded nose
-      new THREE.Vector2(0.120, -0.0032), // bottom bead curve
-      new THREE.Vector2(0.112, -0.0036), // bead bottom
-      new THREE.Vector2(0.106, -0.0020), // inner rim corner
-      new THREE.Vector2(0.104, 0.0022),  // under-flight-plate edge
-      new THREE.Vector2(0.075, 0.0030),  // under plate
-      new THREE.Vector2(0.035, 0.0034),
-      new THREE.Vector2(0.000, 0.0036)   // center under dome
-    ];
-
-    const discGeo = new THREE.LatheGeometry(points, 64);
-
-    // Planar top-down UV projection for crisp disc texture and foil stamp mapping
-    const pos = discGeo.attributes.position;
-    const uv = discGeo.attributes.uv;
-    const maxRadius = 0.130;
-
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const u = x / (2 * maxRadius) + 0.5;
-      const v = z / (2 * maxRadius) + 0.5;
-      uv.setXY(i, u, v);
-    }
-    uv.needsUpdate = true;
-    discGeo.computeVertexNormals();
-
+    // 1. Core Disc Body: Slightly flatter putter height (1.6cm) with subtle aerodynamic bevel
+    const discGeo = new THREE.CylinderGeometry(0.125, 0.128, 0.016, 64);
     const texture = createDiscTexture();
-    const discMat = new THREE.MeshStandardMaterial({
+
+    const rimMat = new THREE.MeshStandardMaterial({
+      color: 0xdd5000,
+      roughness: 0.35,
+      metalness: 0.12
+    });
+
+    const topMat = new THREE.MeshStandardMaterial({
       map: texture,
-      roughness: 0.32,
+      roughness: 0.30,
       metalness: 0.14
     });
 
-    const discMesh = new THREE.Mesh(discGeo, discMat);
+    const bottomMat = new THREE.MeshStandardMaterial({
+      color: 0xc43e00,
+      roughness: 0.45,
+      metalness: 0.1
+    });
+
+    const discMesh = new THREE.Mesh(discGeo, [rimMat, topMat, bottomMat]);
     discMesh.castShadow = true;
     discMesh.receiveShadow = true;
     group.add(discMesh);
+
+    // 2. Smooth Rounded Rim Bevels (Torus): Blends top/bottom edges into smooth curved contours
+    const bevelMat = new THREE.MeshStandardMaterial({
+      color: 0xee5800,
+      roughness: 0.32,
+      metalness: 0.12
+    });
+
+    const topBevelGeo = new THREE.TorusGeometry(0.1245, 0.0028, 16, 64);
+    const topBevel = new THREE.Mesh(topBevelGeo, bevelMat);
+    topBevel.rotation.x = Math.PI / 2;
+    topBevel.position.y = 0.0062;
+    topBevel.castShadow = true;
+    group.add(topBevel);
+
+    const bottomBevelGeo = new THREE.TorusGeometry(0.1265, 0.0024, 16, 64);
+    const bottomBevel = new THREE.Mesh(bottomBevelGeo, bevelMat);
+    bottomBevel.rotation.x = Math.PI / 2;
+    bottomBevel.position.y = -0.0062;
+    group.add(bottomBevel);
 
     return group;
   };
