@@ -437,13 +437,23 @@ export default function PuttingCanvas({
     if (p.state === "flying") {
       const absVz = Math.abs(d.vz);
 
-      // 1. Dynamic Tilt Evolution (Frisbee Aerodynamics):
-      if (Math.abs(d.initialTiltDeg || 0) > 0.5) {
-        const tiltGrowth = Math.sign(d.initialTiltDeg) * (14.0 + Math.abs(d.tiltDeg) * 0.35) * dt;
-        d.tiltDeg = Math.max(-42.0, Math.min(42.0, d.tiltDeg + tiltGrowth));
+      // 1. Dynamic Frisbee Tilt Evolution:
+      // Powerful shots hold angle with high gyroscopic stability.
+      // Low-power shots tilt more. Straight shots stay flat.
+      const powerStability = Math.max(0.12, 1.45 - (d.power || 1.0) * 0.9);
+      const maxTiltAllowed = Math.min(24.0, Math.abs(d.initialTiltDeg || 0) + 8.0 * powerStability);
+
+      if (Math.abs(d.initialTiltDeg || 0) > 2.0) {
+        const tiltRate = Math.sign(d.initialTiltDeg) * (4.5 + Math.abs(d.initialTiltDeg) * 0.25) * powerStability;
+        d.tiltDeg += tiltRate * dt;
+        if (Math.abs(d.tiltDeg) > maxTiltAllowed) {
+          d.tiltDeg = Math.sign(d.tiltDeg) * maxTiltAllowed;
+        }
       } else {
-        if (d.z > b.z * 0.6) {
-          d.tiltDeg = Math.max(-12.0, d.tiltDeg - 6.0 * dt);
+        if ((d.power || 1.0) < 0.9 && d.z > b.z * 0.75) {
+          d.tiltDeg = Math.max(-3.5, d.tiltDeg - 3.0 * dt);
+        } else {
+          d.tiltDeg = 0;
         }
       }
 
@@ -461,7 +471,7 @@ export default function PuttingCanvas({
       d.vy += (gravAcc + liftAcc) * dt;
 
       // 3. Lateral Curvature (More tilt = more movement):
-      const curveForce = Math.sin(rollRad) * 2.8 * (absVz / 4.2);
+      const curveForce = Math.sin(rollRad) * 2.2 * (absVz / 4.2);
       const windLateral = (curWind.x || 0) * 0.22;
 
       d.vx += (curveForce + windLateral) * dt;
@@ -618,7 +628,7 @@ export default function PuttingCanvas({
         const avgDev = totalDev / midPoints.length;
 
         // Curvature to degrees: left curve = Hyzer (negative), right curve = Anhyzer (positive)
-        const calcTilt = Math.max(-38, Math.min(38, avgDev * 1.8));
+        const calcTilt = Math.max(-20, Math.min(20, avgDev * 0.95));
         dragRef.current.tiltDeg = calcTilt;
         setTiltFeedback(Math.round(calcTilt));
       }
@@ -662,6 +672,7 @@ export default function PuttingCanvas({
         vz: 1.2,
         tiltDeg: finalTilt,
         initialTiltDeg: finalTilt,
+        power: 0.5,
         spin: 0,
         roll: 0
       };
@@ -688,6 +699,7 @@ export default function PuttingCanvas({
       vz: forwardSpeedMps,
       tiltDeg: finalTilt,
       initialTiltDeg: finalTilt,
+      power: basePower,
       spin: 0,
       roll: 0
     };

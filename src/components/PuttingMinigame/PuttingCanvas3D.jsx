@@ -56,6 +56,7 @@ export default function PuttingCanvas3D({
       rot: new THREE.Euler(0, 0, 0, "YXZ"),
       tiltDeg: 0,
       initialTiltDeg: 0,
+      power: 1.0,
       spinRate: 0
     },
     basketPos: new THREE.Vector3(0, 0, -distanceMeters),
@@ -83,11 +84,12 @@ export default function PuttingCanvas3D({
     eng.physics.rot.set(0, 0, 0);
     eng.physics.tiltDeg = 0;
     eng.physics.initialTiltDeg = 0;
+    eng.physics.power = 1.0;
     eng.physics.spinRate = 0;
 
     if (eng.discMesh) {
       eng.discMesh.position.copy(eng.physics.pos);
-      eng.discMesh.rotation.set(0.10, 0, 0, "YXZ"); // Slight natural nose tilt
+      eng.discMesh.rotation.set(0, 0, 0); // Completely flat horizontal (no forward nose tilt)
       eng.discMesh.scale.set(1, 1, 1);
     }
 
@@ -604,14 +606,24 @@ export default function PuttingCanvas3D({
       const absVz = Math.abs(p.vel.z);
 
       // 1. Dynamic Frisbee Tilt Evolution:
-      // The tilt starts with release tilt and gets progressively bigger as it flies
-      if (Math.abs(p.initialTiltDeg) > 0.5) {
-        const tiltGrowth = Math.sign(p.initialTiltDeg) * (14.0 + Math.abs(p.tiltDeg) * 0.35) * dt;
-        p.tiltDeg = Math.max(-42.0, Math.min(42.0, p.tiltDeg + tiltGrowth));
+      // Powerful shots hold their line with high gyroscopic stability.
+      // Low-power shots tilt more. Straight shots stay flat.
+      const powerStability = Math.max(0.12, 1.45 - (p.power || 1.0) * 0.9);
+      const maxTiltAllowed = Math.min(24.0, Math.abs(p.initialTiltDeg) + 8.0 * powerStability);
+
+      if (Math.abs(p.initialTiltDeg) > 2.0) {
+        // Controlled tilt evolution proportional to power stability
+        const tiltRate = Math.sign(p.initialTiltDeg) * (4.5 + Math.abs(p.initialTiltDeg) * 0.25) * powerStability;
+        p.tiltDeg += tiltRate * dt;
+        if (Math.abs(p.tiltDeg) > maxTiltAllowed) {
+          p.tiltDeg = Math.sign(p.tiltDeg) * maxTiltAllowed;
+        }
       } else {
-        // Flat throw: subtle gentle gyro fade near the basket
-        if (p.pos.z < bPos.z * 0.6) {
-          p.tiltDeg = Math.max(-12.0, p.tiltDeg - 6.0 * dt);
+        // Straight shot: Powerful shots stay 0.0° (laser flat). Low power shots have tiny subtle fade near basket
+        if ((p.power || 1.0) < 0.9 && p.pos.z < bPos.z * 0.75) {
+          p.tiltDeg = Math.max(-3.5, p.tiltDeg - 3.0 * dt);
+        } else {
+          p.tiltDeg = 0;
         }
       }
 
@@ -632,7 +644,7 @@ export default function PuttingCanvas3D({
       p.vel.y += (gravAcc + liftAcc) * dt;
 
       // 3. Lateral Curvature (More tilt = more movement to the direction of it):
-      const curveForce = Math.sin(rollRad) * 2.8 * (absVz / 4.2);
+      const curveForce = Math.sin(rollRad) * 2.2 * (absVz / 4.2);
 
       // Sideways wind force
       const windLateral = (curWind.x || 0) * 0.22;
@@ -647,12 +659,9 @@ export default function PuttingCanvas3D({
       p.pos.y += p.vel.y * dt;
       p.pos.z += p.vel.z * dt;
 
-      // Update 3D Disc Mesh: Stable aerodynamic orientation without Euler spin wobble
+      // Update 3D Disc Mesh: Pure left/right bank tilt (no forward pitch)
       disc.position.copy(p.pos);
-      const yaw = Math.atan2(p.vel.x, Math.max(0.1, -p.vel.z));
-      const pitch = 0.04 + Math.max(-0.06, Math.min(0.06, p.vel.y * 0.03));
-      const roll = -rollRad;
-      disc.rotation.set(pitch, yaw, roll, "YXZ");
+      disc.rotation.set(0, 0, -rollRad);
 
       // 5. 3D Target Collision Detection (Basket Target Zone)
       const distToBasketZ = Math.abs(p.pos.z - bPos.z);
@@ -792,14 +801,14 @@ export default function PuttingCanvas3D({
         const avgDev = totalDev / midPoints.length;
 
         // Curvature to degrees: left curve = Hyzer (negative), right curve = Anhyzer (positive)
-        const calcTilt = Math.max(-32, Math.min(32, avgDev * 1.5));
+        const calcTilt = Math.max(-20, Math.min(20, avgDev * 0.95));
         dragRef.current.tiltDeg = calcTilt;
         setTiltFeedback(Math.round(calcTilt));
 
-        // Tilt the 3D disc smoothly in real time during drag
+        // Tilt the 3D disc smoothly in real time during drag (left/right roll only)
         if (engineRef.current.discMesh) {
           const previewRoll = -(calcTilt * Math.PI) / 180;
-          engineRef.current.discMesh.rotation.set(0.10, 0, previewRoll, "YXZ");
+          engineRef.current.discMesh.rotation.set(0, 0, previewRoll);
         }
       }
     }
@@ -839,6 +848,7 @@ export default function PuttingCanvas3D({
       eng.physics.vel.set(totalDx * 0.005, 0.25, -1.2);
       eng.physics.tiltDeg = finalTilt;
       eng.physics.initialTiltDeg = finalTilt;
+      eng.physics.power = 0.5;
       eng.physics.spinRate = 0;
       eng.state = "flying";
       setFlightStatus("flying");
@@ -866,6 +876,7 @@ export default function PuttingCanvas3D({
     eng.physics.vel.set(lateralSpeedMps, upwardSpeedMps, -forwardSpeedMps);
     eng.physics.tiltDeg = finalTilt;
     eng.physics.initialTiltDeg = finalTilt;
+    eng.physics.power = basePower;
     eng.physics.spinRate = 0;
 
     eng.state = "flying";
