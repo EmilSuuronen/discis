@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import {
   calculateLeaderboard,
-  formatScoreVsPar
+  formatScoreVsPar,
+  formatHoleScore
 } from "../../utils/discGolfLogic";
 import { TrophyIcon } from "../icons/Icons";
 

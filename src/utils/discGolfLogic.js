@@ -135,11 +135,14 @@ export function calculatePlayerStats(player, courseHoles = [], courseParTotal = 
         const estimatedThrows = score === "HIO" ? 1 : Math.max(1, holePar + diff);
         totalThrows += estimatedThrows;
 
-        if (lowestThrow === null || estimatedThrows < lowestThrow) {
-          lowestThrow = estimatedThrows;
+        if (score === "HIO") {
+          lowestThrow = "HIO";
+        } else if (lowestThrow === null || (lowestThrow !== "HIO" && diff < lowestThrow)) {
+          lowestThrow = diff;
         }
-        if (highestThrow === null || estimatedThrows > highestThrow) {
-          highestThrow = estimatedThrows;
+
+        if (highestThrow === null || (typeof highestThrow === "number" && diff > highestThrow)) {
+          highestThrow = diff;
         }
       } else {
         const throws = typeof score === "number" ? score : parseInt(score, 10) || 0;
