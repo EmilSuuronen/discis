@@ -1969,79 +1969,218 @@ td.score-triple-plus {
    PUTTING MINIGAME & CHALLENGE SCREEN
    ========================================================================== */
 
+/* Putting Challenge Modern Card on Home Screen */
 .putting-challenge-card {
-    background: var(--card);
-    border: 1px solid var(--card-border);
+    position: relative;
     border-radius: var(--radius-lg);
-    padding: 16px;
+    background: linear-gradient(135deg, #1c1511 0%, #281c15 50%, #15110e 100%);
+    border: 1px solid rgba(255, 107, 0, 0.28);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 1px rgba(255, 107, 0, 0.35);
     margin-bottom: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    user-select: none;
 }
 
-.putting-card-content {
+.putting-challenge-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 30px rgba(255, 107, 0, 0.2), 0 0 0 1px var(--accent);
+}
+
+.putting-challenge-card:active {
+    transform: translateY(0);
+}
+
+.putting-card-backdrop-glow {
+    position: absolute;
+    top: -40px;
+    right: -40px;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 107, 0, 0.22) 0%, rgba(255, 107, 0, 0) 70%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.putting-card-inner {
+    position: relative;
+    z-index: 2;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.putting-card-badge-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 8px;
     flex-wrap: wrap;
+}
+
+.putting-badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    text-transform: uppercase;
+    background: rgba(255, 107, 0, 0.12);
+    border: 1px solid rgba(255, 107, 0, 0.3);
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+
+.putting-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulseGlow 2s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.putting-record-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.putting-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.putting-card-icon-col {
+    flex-shrink: 0;
+}
+
+.putting-visual-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 107, 0, 0.25) 0%, rgba(255, 140, 0, 0.1) 100%);
+    border: 1px solid rgba(255, 107, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    position: relative;
+    box-shadow: 0 4px 12px rgba(255, 107, 0, 0.15);
+}
+
+.putting-icon-disc {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #1c1511;
+    box-shadow: 0 0 6px rgba(255, 107, 0, 0.6);
 }
 
 .putting-card-text {
     flex: 1;
-    min-width: 220px;
+    min-width: 0;
 }
 
 .putting-card-title {
     margin: 0 0 4px 0;
-    font-size: 1.05rem;
-    font-weight: 800;
     font-family: 'Outfit', sans-serif;
-    color: var(--text);
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.25;
 }
 
 .putting-card-desc {
-    margin: 0;
-    font-size: 0.85rem;
+    margin: 0 0 10px 0;
+    font-size: 0.84rem;
     color: var(--muted);
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
-.putting-play-btn {
-    white-space: nowrap;
-    padding: 10px 16px;
-    font-weight: 700;
-    flex-shrink: 0;
+.putting-features-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-.putting-header-btn {
+.putting-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: var(--btn-subtle);
-    border: 1px solid var(--btn-subtle-border);
+    gap: 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
     color: var(--text);
-    padding: 6px 10px;
+    background: var(--row-bg);
+    border: 1px solid var(--card-border);
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.putting-card-cta-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+}
+
+.putting-play-cta-btn {
+    appearance: none;
+    background: linear-gradient(135deg, var(--accent) 0%, #ff8533 100%);
+    color: #fff;
+    border: none;
+    padding: 9px 16px;
     border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 600;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 
-.putting-header-btn:hover,
-.putting-header-btn.active {
-    background: var(--card-hover);
-    border-color: var(--accent);
-    color: var(--accent);
+.putting-play-cta-btn:hover {
+    filter: brightness(1.1);
+    box-shadow: 0 6px 18px rgba(255, 107, 0, 0.5);
 }
 
-.putting-header-btn .header-btn-text {
-    display: none;
+.putting-play-cta-btn:active {
+    transform: scale(0.98);
 }
 
-@media (min-width: 480px) {
-    .putting-header-btn .header-btn-text {
-        display: inline;
-    }
+.putting-play-cta-btn .play-arrow {
+    transition: transform 0.15s ease;
+}
+
+.putting-challenge-card:hover .play-arrow {
+    transform: translateX(3px);
 }
 
 .putting-screen-container {

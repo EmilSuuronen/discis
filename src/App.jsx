@@ -345,11 +345,8 @@ export default function App() {
     <div id="appRoot">
       {/* App Header */}
       <Header
-        gameActive={currentScreen === "game"}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenLanguage={() => setIsLanguageOpen(true)}
-        onOpenPutting={() => setCurrentScreen("putting")}
-        isPuttingActive={currentScreen === "putting"}
         currentLanguage={currentLanguage}
         onBrandClick={() => {
           if (currentScreen === "game") {

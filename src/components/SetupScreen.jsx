@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import PwaInstallCard from "./PwaInstallCard";
 import ColorPickerModal from "./ColorPickerModal";
 import SavedGamesSection from "./SavedGames/SavedGamesSection";
+import { TargetIcon, WindIcon, PlayIcon } from "./icons/Icons";
 import { getRandomPlayerColor, RECENT_PLAYERS_KEY } from "../constants/gameConstants";
 
 export default function SetupScreen({
@@ -349,31 +350,94 @@ export default function SetupScreen({
       </section>
 
       {/* Putting Practice Minigame Card */}
-      {onOpenPutting && (
-        <section className="card putting-challenge-card">
-          <div className="putting-card-content">
-            <div className="putting-card-text">
-              <h3 className="putting-card-title">
-                {getT("puttingChallengeCardTitle", {}, "Putting Range & Wind Challenge")}
-              </h3>
-              <p className="putting-card-desc">
-                {getT(
-                  "puttingChallengeCardDesc",
-                  {},
-                  "Putt into the basket and build the longest streak possible as wind speed and direction shift with every make."
+      {onOpenPutting && (() => {
+        let bestStreak = 0;
+        try {
+          bestStreak = parseInt(localStorage.getItem("discis_putting_highscore") || "0", 10);
+        } catch (e) {
+          bestStreak = 0;
+        }
+
+        return (
+          <section
+            className="putting-challenge-card"
+            onClick={onOpenPutting}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpenPutting();
+              }
+            }}
+            aria-label={getT("puttingChallengeCardTitle", {}, "Putting Range & Wind Challenge")}
+          >
+            <div className="putting-card-backdrop-glow" />
+
+            <div className="putting-card-inner">
+              <div className="putting-card-badge-row">
+                <span className="putting-badge-tag">
+                  <span className="putting-badge-dot" />
+                  3D MINI CHALLENGE
+                </span>
+                {bestStreak > 0 && (
+                  <span className="putting-record-pill">
+                    <span className="record-fire">🔥</span>
+                    {getT("bestStreakLabel", {}, "Record")}: <strong>{bestStreak}</strong>
+                  </span>
                 )}
-              </p>
+              </div>
+
+              <div className="putting-card-main">
+                <div className="putting-card-icon-col">
+                  <div className="putting-visual-icon">
+                    <TargetIcon size={26} />
+                    <div className="putting-icon-disc" />
+                  </div>
+                </div>
+
+                <div className="putting-card-text">
+                  <h3 className="putting-card-title">
+                    {getT("puttingChallengeCardTitle", {}, "Putting Range & Wind Challenge")}
+                  </h3>
+                  <p className="putting-card-desc">
+                    {getT(
+                      "puttingChallengeCardDesc",
+                      {},
+                      "Putt into the basket and build the longest streak possible as wind speed and direction shift with every make."
+                    )}
+                  </p>
+
+                  <div className="putting-features-chips">
+                    <span className="putting-chip">
+                      <TargetIcon size={12} />
+                      <span>3D Physics</span>
+                    </span>
+                    <span className="putting-chip">
+                      <WindIcon size={12} />
+                      <span>Dynamic Wind</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="putting-card-cta-row">
+                <button
+                  type="button"
+                  className="putting-play-cta-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenPutting();
+                  }}
+                >
+                  <span>{getT("playPuttingGameBtn", {}, "Play Putting Challenge")}</span>
+                  <PlayIcon size={13} className="play-arrow" />
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-secondary putting-play-btn"
-              onClick={onOpenPutting}
-            >
-              {getT("playPuttingGameBtn", {}, "Play Putting Challenge")} ›
-            </button>
-          </div>
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {/* 2. PWA Install Card */}
       <PwaInstallCard t={t} />
