@@ -372,8 +372,6 @@ export default function SetupScreen({
             }}
             aria-label={getT("puttingChallengeCardTitle", {}, "Putting Range & Wind Challenge")}
           >
-            <div className="putting-card-backdrop-glow" />
-
             <div className="putting-card-inner">
               <div className="putting-card-badge-row">
                 <span className="putting-badge-tag">
