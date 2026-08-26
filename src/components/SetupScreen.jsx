@@ -24,13 +24,13 @@ export default function SetupScreen({
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
 
-  // Recent players stored in localStorage
+  // Recent players stored in localStorage (empty array by default)
   const [recentPlayers, setRecentPlayers] = useState(() => {
     try {
       const raw = localStorage.getItem(RECENT_PLAYERS_KEY);
-      return raw ? JSON.parse(raw) : ["Matti", "Liisa", "Jari", "Emma"];
+      return raw ? JSON.parse(raw) : [];
     } catch (e) {
-      return ["Matti", "Liisa", "Jari", "Emma"];
+      return [];
     }
   });
 
@@ -61,7 +61,6 @@ export default function SetupScreen({
   };
 
   const handleAddRecentPlayer = (name) => {
-    // Check if already in setupPlayers
     if (setupPlayers.some((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())) {
       return;
     }
@@ -195,10 +194,10 @@ export default function SetupScreen({
       <section className="card">
         <div className="card-header">
           <h2 className="card-title">
-            👥 {getT("playersTitle", {}, "Players")}
+            {getT("playersTitle", {}, "Players")}
           </h2>
           <span style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
-            {setupPlayers.length} {getT("playersTitle", {}, "Players").toLowerCase()}
+            {setupPlayers.length}
           </span>
         </div>
 
@@ -296,11 +295,11 @@ export default function SetupScreen({
             className="btn btn-secondary"
             onClick={onRandomizeOrder}
           >
-            🎲 {getT("randomizeOrder", {}, "Randomize order")}
+            {getT("randomizeOrder", {}, "Randomize order")}
           </button>
         </div>
 
-        {/* Recent Players Quick Chips */}
+        {/* Recent Players Quick Chips (only if user has played before) */}
         {recentPlayers && recentPlayers.length > 0 && (
           <div className="recent-players-box">
             <div className="recent-players-title">
@@ -328,22 +327,22 @@ export default function SetupScreen({
         )}
 
         {/* Primary Next Action */}
-        <div style={{ marginTop: "18px", display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "8px" }}>
           <button
             type="button"
             className="btn btn-primary btn-large"
             onClick={handleProceed}
           >
-            ⛳ {getT("selectCourseBtn", {}, "Select Course")} ➔
+            {getT("selectCourseBtn", {}, "Select Course")}
           </button>
 
           <button
             type="button"
             className="btn btn-secondary"
             onClick={onQuickStart}
-            style={{ fontSize: "0.9rem" }}
+            style={{ fontSize: "0.88rem" }}
           >
-            ⚡ {getT("quickStartBtn", {}, "Quick Start (18 Holes)")}
+            {getT("quickStartBtn", {}, "Quick Start (18 Holes)")}
           </button>
         </div>
       </section>
@@ -355,31 +354,31 @@ export default function SetupScreen({
       <section className="card">
         <div className="card-header">
           <h2 className="card-title">
-            📖 {getT("guideTitle", {}, "Disc Golf Quick Rules & Terminology")}
+            {getT("guideTitle", {}, "Disc Golf Scoring Terms")}
           </h2>
         </div>
-        <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: "12px", lineHeight: 1.4 }}>
+        <p style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: "10px", lineHeight: 1.4 }}>
           {getT("guideIntro", {}, "The objective is to complete each hole with the fewest throws possible.")}
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", fontSize: "0.82rem" }}>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#ec4899", fontWeight: 700 }}>🦅 {getT("termAce", {}, "Ace")}</span>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", fontSize: "0.8rem" }}>
+          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
+            <span style={{ color: "#ec4899", fontWeight: 700 }}>{getT("termAce", {}, "Ace")}</span>
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#8b5cf6", fontWeight: 700 }}>🦅 {getT("termEagle", {}, "Eagle (-2)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
+            <span style={{ color: "#8b5cf6", fontWeight: 700 }}>{getT("termEagle", {}, "Eagle (-2)")}</span>
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#10b981", fontWeight: 700 }}>🐤 {getT("termBirdie", {}, "Birdie (-1)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
+            <span style={{ color: "#10b981", fontWeight: 700 }}>{getT("termBirdie", {}, "Birdie (-1)")}</span>
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#3877d3", fontWeight: 700 }}>🎯 {getT("termPar", {}, "Par (E)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
+            <span style={{ color: "#3877d3", fontWeight: 700 }}>{getT("termPar", {}, "Par (E)")}</span>
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#f97316", fontWeight: 700 }}>⚠️ {getT("termBogey", {}, "Bogey (+1)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
+            <span style={{ color: "#f97316", fontWeight: 700 }}>{getT("termBogey", {}, "Bogey (+1)")}</span>
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#ef4444", fontWeight: 700 }}>🔴 {getT("termDoubleBogey", {}, "Double (+2)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
+            <span style={{ color: "#ef4444", fontWeight: 700 }}>{getT("termDoubleBogey", {}, "Double (+2)")}</span>
           </div>
         </div>
       </section>

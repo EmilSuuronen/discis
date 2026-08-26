@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { formatGameDate } from "../../utils/savedGamesStorage";
-import { formatScoreVsPar } from "../../utils/discGolfLogic";
 
 export default function SavedGamesSection({
   savedGames,
@@ -18,7 +17,7 @@ export default function SavedGamesSection({
     return (
       <section className="card">
         <h2 className="card-title">
-          💾 {getT("savedGamesTitle", {}, "Saved Rounds")}
+          {getT("savedGamesTitle", {}, "Saved Rounds")}
         </h2>
         <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginTop: "6px" }}>
           {getT("noGamesText", {}, "Play your first round and your scorecard will automatically be saved here.")}
@@ -33,10 +32,10 @@ export default function SavedGamesSection({
     <section className="card">
       <div className="card-header">
         <h2 className="card-title">
-          💾 {getT("savedGamesTitle", {}, "Saved Rounds")}
+          {getT("savedGamesTitle", {}, "Saved Rounds")}
         </h2>
         <span style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
-          {savedGames.length} {savedGames.length === 1 ? "kierros" : "kierrosta"}
+          {savedGames.length}
         </span>
       </div>
 
@@ -58,15 +57,15 @@ export default function SavedGamesSection({
               </div>
 
               <div className="saved-game-meta-row">
-                <span style={{ fontSize: "0.78rem", color: isFinished ? "#10b981" : "#f97316", fontWeight: 700 }}>
-                  {isFinished ? `✓ ${getT("statusFinished", {}, "Finished")}` : `⏸ ${getT("statusCancelled", {}, "Incomplete")}`}
+                <span style={{ fontSize: "0.78rem", color: isFinished ? "var(--good)" : "var(--muted)", fontWeight: 700 }}>
+                  {isFinished ? getT("statusFinished", {}, "Finished") : getT("statusCancelled", {}, "Incomplete")}
                 </span>
                 <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
                   • {course.holes ? course.holes.length : 18} {getT("holesCount", { count: course.holes ? course.holes.length : 18 }, "holes")}
                 </span>
                 {game.winnerName && (
-                  <span style={{ fontSize: "0.78rem", color: "var(--secondary-accent)", fontWeight: 700 }}>
-                    • 🏆 {game.winnerName}
+                  <span style={{ fontSize: "0.78rem", color: "var(--accent)", fontWeight: 700 }}>
+                    • {game.winnerName}
                   </span>
                 )}
               </div>
@@ -92,7 +91,7 @@ export default function SavedGamesSection({
                     className="btn btn-primary"
                     onClick={() => onResumeGame(game)}
                   >
-                    ▶ {getT("resumeGame", {}, "Resume")}
+                    {getT("resumeGame", {}, "Resume")}
                   </button>
                 )}
 
@@ -101,17 +100,17 @@ export default function SavedGamesSection({
                   className="btn btn-secondary"
                   onClick={() => onOpenMatrix(game)}
                 >
-                  📊 {getT("viewScoreboard", {}, "Scorecard")}
+                  {getT("viewScoreboard", {}, "Scorecard")}
                 </button>
 
                 <button
                   type="button"
                   className="btn btn-ghost"
-                  style={{ flex: "0 0 auto", padding: "8px 10px" }}
+                  style={{ flex: "0 0 auto", padding: "6px 10px", fontSize: "0.82rem" }}
                   onClick={() => onDeleteGame(game.id)}
                   title={getT("deleteBtn", {}, "Delete")}
                 >
-                  🗑️
+                  {getT("deleteBtn", {}, "Delete")}
                 </button>
               </div>
             </div>

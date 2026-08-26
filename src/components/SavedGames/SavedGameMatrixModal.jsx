@@ -87,7 +87,7 @@ export default function SavedGameMatrixModal({
       >
         <div className="modal-header">
           <div>
-            <h2>📊 {getT("savedGameMatrixTitle", {}, "Round Scorecard Matrix")}</h2>
+            <h2>{getT("savedGameMatrixTitle", {}, "Round Scorecard")}</h2>
             <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
               {course.name || "Disc Golf Course"} ({holeCount} holes, Par {totalCoursePar})
             </span>

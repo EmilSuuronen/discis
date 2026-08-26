@@ -7,8 +7,6 @@ import {
   getScoreType,
   getTeeOrder
 } from "../../utils/discGolfLogic";
-import { playSound } from "../../utils/soundEffects";
-import { SCORE_TYPES } from "../../constants/gameConstants";
 
 export default function GameScreen({
   activeGame,
@@ -16,7 +14,6 @@ export default function GameScreen({
   onExitGame,
   onNewGame,
   distanceUnit = "m",
-  soundEnabled = true,
   t
 }) {
   const { course, players, currentHoleIndex = 0, history = [] } = activeGame;
@@ -46,19 +43,13 @@ export default function GameScreen({
   const activeHoleScore =
     activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number"
       ? activePlayer.scores[currentHoleIndex]
-      : currentHole.par; // default to par when scoring
+      : currentHole.par;
 
   const isCurrentScoreSet =
     activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number";
 
-  // Check if all players have scored the current hole
   const allScoredCurrentHole = players.every(
     (p) => typeof p.scores[currentHoleIndex] === "number" && p.scores[currentHoleIndex] > 0
-  );
-
-  // Check if round is completely finished (all holes scored for all players)
-  const isRoundComplete = players.every((p) =>
-    p.scores.every((s) => typeof s === "number" && s > 0)
   );
 
   const activePlayerStats = calculatePlayerStats(activePlayer, holes);
@@ -66,21 +57,7 @@ export default function GameScreen({
   // Helper to record score for active player on current hole
   const handleSetScore = (scoreValue, autoAdvance = true) => {
     const val = Math.max(1, Math.min(20, parseInt(scoreValue, 10)));
-    
-    // Play sound effect based on score
-    if (val === 1) {
-      playSound("ace", soundEnabled);
-    } else if (val <= currentHole.par - 2) {
-      playSound("eagle", soundEnabled);
-    } else if (val === currentHole.par - 1) {
-      playSound("birdie", soundEnabled);
-    } else if (val === currentHole.par) {
-      playSound("par", soundEnabled);
-    } else {
-      playSound("bogey", soundEnabled);
-    }
 
-    // Save previous state to history stack for Undo
     const previousSnapshot = {
       currentHoleIndex,
       activePlayerIndex,
@@ -103,7 +80,6 @@ export default function GameScreen({
     });
 
     if (autoAdvance) {
-      // Find next player in tee order who has not scored this hole
       const nextUnscoredIndex = teeOrder.find((pIdx) => {
         if (pIdx === activePlayerIndex) return false;
         return typeof nextPlayers[pIdx].scores[currentHoleIndex] !== "number";
@@ -112,7 +88,6 @@ export default function GameScreen({
       if (nextUnscoredIndex !== undefined) {
         setActivePlayerIndex(nextUnscoredIndex);
       } else {
-        // If everyone scored this hole, advance to next player or stay
         const nextIdx = (activePlayerIndex + 1) % players.length;
         setActivePlayerIndex(nextIdx);
       }
@@ -129,7 +104,6 @@ export default function GameScreen({
   // Undo last action
   const handleUndo = () => {
     if (history.length === 0) return;
-    playSound("undo", soundEnabled);
     const lastState = history[history.length - 1];
     const newHistory = history.slice(0, -1);
 
@@ -145,10 +119,8 @@ export default function GameScreen({
   // Hole Navigation
   const handlePrevHole = () => {
     if (currentHoleIndex > 0) {
-      playSound("click", soundEnabled);
       const prevHole = currentHoleIndex - 1;
       onUpdateGame({ ...activeGame, currentHoleIndex: prevHole });
-      // Set active player to first player in tee order for that hole
       const newTeeOrder = getTeeOrder(players, prevHole);
       setActivePlayerIndex(newTeeOrder[0]);
     }
@@ -156,19 +128,16 @@ export default function GameScreen({
 
   const handleNextHole = () => {
     if (currentHoleIndex < totalHoles - 1) {
-      playSound("click", soundEnabled);
       const nextHole = currentHoleIndex + 1;
       onUpdateGame({ ...activeGame, currentHoleIndex: nextHole });
       const newTeeOrder = getTeeOrder(players, nextHole);
       setActivePlayerIndex(newTeeOrder[0]);
     } else {
-      // On last hole, open End Game modal
       setIsEndGameModalOpen(true);
     }
   };
 
   const handleJumpToHole = (targetIndex) => {
-    playSound("click", soundEnabled);
     const validIndex = Math.max(0, Math.min(totalHoles - 1, targetIndex));
     onUpdateGame({ ...activeGame, currentHoleIndex: validIndex });
     const newTeeOrder = getTeeOrder(players, validIndex);
@@ -195,7 +164,6 @@ export default function GameScreen({
     setIsEditingHolePar(false);
   };
 
-  // Par relative label and color
   const activeScoreType = isCurrentScoreSet
     ? getScoreType(activeHoleScore, currentHole.par)
     : null;
@@ -234,9 +202,9 @@ export default function GameScreen({
                       color: "var(--accent)",
                       border: "1px solid var(--accent)",
                       borderRadius: "6px",
-                      padding: "4px 8px",
+                      padding: "3px 6px",
                       fontWeight: 800,
-                      fontSize: "0.9rem"
+                      fontSize: "0.85rem"
                     }}
                   >
                     <option value="2">Par 2</option>
@@ -253,13 +221,13 @@ export default function GameScreen({
                   onClick={() => setIsEditingHolePar(true)}
                   title={getT("editHolePar", {}, "Edit Hole Par")}
                 >
-                  🎯 {getT("holeParLabel", { par: currentHole.par }, `Par ${currentHole.par}`)} ✎
+                  {getT("holeParLabel", { par: currentHole.par }, `Par ${currentHole.par}`)}
                 </button>
               )}
 
               {currentHole.distanceMeters && (
                 <span className="hole-dist-badge">
-                  📏 {distanceUnit === "ft" ? `${Math.round(currentHole.distanceMeters * 3.28084)} ft` : `${currentHole.distanceMeters} m`}
+                  {distanceUnit === "ft" ? `${Math.round(currentHole.distanceMeters * 3.28084)} ft` : `${currentHole.distanceMeters} m`}
                 </span>
               )}
             </div>
@@ -302,10 +270,7 @@ export default function GameScreen({
       {/* Tee Honors Banner */}
       {honorsPlayer && currentHoleIndex > 0 && (
         <div className="tee-honors-banner">
-          <span>👑</span>
-          <span>
-            {getT("holeTeeHonors", { name: honorsPlayer.name }, `Tee-off honors: ${honorsPlayer.name}`)}
-          </span>
+          <span>{getT("holeTeeHonors", { name: honorsPlayer.name }, `Tee-off honors: ${honorsPlayer.name}`)}</span>
         </div>
       )}
 
@@ -344,7 +309,6 @@ export default function GameScreen({
                 type="button"
                 className="player-switch-btn"
                 onClick={() => {
-                  playSound("click", soundEnabled);
                   const prevIdx = (activePlayerIndex - 1 + players.length) % players.length;
                   setActivePlayerIndex(prevIdx);
                 }}
@@ -356,7 +320,6 @@ export default function GameScreen({
                 type="button"
                 className="player-switch-btn"
                 onClick={() => {
-                  playSound("click", soundEnabled);
                   const nextIdx = (activePlayerIndex + 1) % players.length;
                   setActivePlayerIndex(nextIdx);
                 }}
@@ -415,7 +378,7 @@ export default function GameScreen({
             style={{ color: "var(--color-birdie)" }}
             onClick={() => handleSetScore(Math.max(1, currentHole.par - 1))}
           >
-            <span className="quick-score-name">🐤 {getT("termBirdie", {}, "Birdie")}</span>
+            <span className="quick-score-name">{getT("termBirdie", {}, "Birdie")}</span>
             <span className="quick-score-diff">{Math.max(1, currentHole.par - 1)}</span>
           </button>
 
@@ -426,7 +389,7 @@ export default function GameScreen({
             style={{ color: "var(--color-par)" }}
             onClick={() => handleSetScore(currentHole.par)}
           >
-            <span className="quick-score-name">🎯 {getT("termPar", {}, "Par")}</span>
+            <span className="quick-score-name">{getT("termPar", {}, "Par")}</span>
             <span className="quick-score-diff">{currentHole.par}</span>
           </button>
 
@@ -437,7 +400,7 @@ export default function GameScreen({
             style={{ color: "var(--color-bogey)" }}
             onClick={() => handleSetScore(currentHole.par + 1)}
           >
-            <span className="quick-score-name">⚠️ {getT("termBogey", {}, "Bogey")}</span>
+            <span className="quick-score-name">{getT("termBogey", {}, "Bogey")}</span>
             <span className="quick-score-diff">{currentHole.par + 1}</span>
           </button>
 
@@ -448,7 +411,7 @@ export default function GameScreen({
             style={{ color: "var(--color-eagle)" }}
             onClick={() => handleSetScore(Math.max(1, currentHole.par - 2))}
           >
-            <span className="quick-score-name">🦅 {getT("termEagle", {}, "Eagle / Ace")}</span>
+            <span className="quick-score-name">{getT("termEagle", {}, "Eagle / Ace")}</span>
             <span className="quick-score-diff">{Math.max(1, currentHole.par - 2)}</span>
           </button>
 
@@ -459,7 +422,7 @@ export default function GameScreen({
             style={{ color: "var(--color-double)" }}
             onClick={() => handleSetScore(currentHole.par + 2)}
           >
-            <span className="quick-score-name">🔴 {getT("termDoubleBogey", {}, "Double")}</span>
+            <span className="quick-score-name">{getT("termDoubleBogey", {}, "Double")}</span>
             <span className="quick-score-diff">{currentHole.par + 2}</span>
           </button>
 
@@ -470,7 +433,7 @@ export default function GameScreen({
             style={{ color: "var(--color-triple)" }}
             onClick={() => handleSetScore(currentHole.par + 3)}
           >
-            <span className="quick-score-name">💥 Triple+</span>
+            <span className="quick-score-name">{getT("termTripleBogey", {}, "Triple+")}</span>
             <span className="quick-score-diff">{currentHole.par + 3}</span>
           </button>
         </div>
@@ -501,7 +464,7 @@ export default function GameScreen({
             handleSetScore(cur + 1, false);
           }}
         >
-          🚩 {getT("obPenaltyBtn", {}, "OB (+1 Penalty throw)")}
+          {getT("obPenaltyBtn", {}, "OB (+1 Penalty)")}
         </button>
       </section>
 
@@ -509,7 +472,7 @@ export default function GameScreen({
       <section className="hole-players-strip-card">
         <div className="hole-players-strip-title">
           {allScoredCurrentHole
-            ? `✓ ${getT("allPlayersCompletedHole", {}, "All players recorded on this hole!")}`
+            ? getT("allPlayersCompletedHole", {}, "All players recorded on this hole.")
             : getT("tapToEditPlayerScore", {}, "Tap player to edit score:")}
         </div>
 
@@ -525,7 +488,6 @@ export default function GameScreen({
                 key={idx}
                 className={`hole-player-item ${isActive ? "active" : ""}`}
                 onClick={() => {
-                  playSound("click", soundEnabled);
                   setActivePlayerIndex(idx);
                 }}
               >
@@ -558,10 +520,10 @@ export default function GameScreen({
           type="button"
           className="btn btn-secondary"
           onClick={onExitGame}
-          style={{ flex: "0 0 auto", padding: "12px 14px" }}
-          title={getT("exitGameBtn", {}, "Exit Game")}
+          style={{ flex: "0 0 auto", padding: "10px 14px", fontSize: "0.85rem" }}
+          title={getT("exitGameBtn", {}, "Exit")}
         >
-          🚪
+          {getT("exitGameBtn", {}, "Exit")}
         </button>
 
         <button
@@ -569,19 +531,19 @@ export default function GameScreen({
           className="btn btn-secondary"
           onClick={handleUndo}
           disabled={history.length === 0}
-          style={{ flex: "0 0 auto", padding: "12px 14px", opacity: history.length === 0 ? 0.4 : 1 }}
+          style={{ flex: "0 0 auto", padding: "10px 14px", fontSize: "0.85rem", opacity: history.length === 0 ? 0.3 : 1 }}
           title={getT("undoBtn", {}, "Undo")}
         >
-          ↩
+          {getT("undoBtn", {}, "Undo")}
         </button>
 
         <button
           type="button"
           className="btn btn-secondary"
           onClick={() => setIsScorecardOpen(true)}
-          style={{ padding: "12px 10px" }}
+          style={{ padding: "10px 12px", fontSize: "0.85rem" }}
         >
-          📊 {getT("openScorecardBtn", {}, "Scorecard")}
+          {getT("openScorecardBtn", {}, "Scorecard")}
         </button>
 
         {currentHoleIndex < totalHoles - 1 ? (
@@ -590,16 +552,15 @@ export default function GameScreen({
             className="btn btn-primary"
             onClick={handleNextHole}
           >
-            {getT("nextHoleBtn", {}, "Next Hole ➔")}
+            {getT("nextHoleBtn", {}, "Next Hole")}
           </button>
         ) : (
           <button
             type="button"
             className="btn btn-primary"
-            style={{ background: "linear-gradient(135deg, #10b981, #059669)" }}
             onClick={() => setIsEndGameModalOpen(true)}
           >
-            {getT("finishRoundBtn", {}, "Finish Round 🏆")}
+            {getT("finishRoundBtn", {}, "Finish Round")}
           </button>
         )}
       </div>

@@ -92,7 +92,7 @@ export default function ScorecardModal({
       >
         <div className="modal-header">
           <div>
-            <h2>📊 {getT("scorecardTitle", {}, "Full Scorecard")}</h2>
+            <h2>{getT("scorecardTitle", {}, "Scorecard")}</h2>
             <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
               {course.name} ({holeCount} {getT("holesCount", { count: holeCount }, "holes")}, Par {totalCoursePar})
             </span>
@@ -109,7 +109,7 @@ export default function ScorecardModal({
 
         <div className="modal-body" style={{ padding: "14px" }}>
           <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: "10px" }}>
-            💡 {getT("jumpToHoleTip", {}, "Tap any hole number to jump directly to that hole.")}
+            {getT("jumpToHoleTip", {}, "Tap any hole number to jump directly to that hole.")}
           </p>
 
           <div className="scorecard-table-wrapper">

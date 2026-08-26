@@ -47,7 +47,7 @@ export default function ExitGameModal({
             style={{ width: "100%" }}
             onClick={onSaveAndExit}
           >
-            💾 {getT("saveAndExitBtn", "Save & Exit")}
+            {getT("saveAndExitBtn", "Save & Exit")}
           </button>
 
           <button
@@ -56,7 +56,7 @@ export default function ExitGameModal({
             style={{ width: "100%" }}
             onClick={onDiscard}
           >
-            🗑️ {getT("discardGameBtn", "Discard Round")}
+            {getT("discardGameBtn", "Discard Round")}
           </button>
 
           <button

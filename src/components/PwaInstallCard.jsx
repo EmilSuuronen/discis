@@ -7,7 +7,6 @@ export default function PwaInstallCard({ t }) {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    // Check if running as standalone PWA
     const isPwa =
       window.matchMedia("(display-mode: standalone)").matches ||
       window.navigator.standalone === true;
@@ -42,7 +41,7 @@ export default function PwaInstallCard({ t }) {
   const getT = (key, fallback) => (t ? t(key) : fallback);
 
   return (
-    <section className="card" style={{ background: "linear-gradient(135deg, var(--card), var(--row-bg))", position: "relative" }}>
+    <section className="card" style={{ background: "var(--row-bg)", position: "relative" }}>
       <button
         type="button"
         onClick={() => setDismissed(true)}
@@ -62,23 +61,23 @@ export default function PwaInstallCard({ t }) {
       </button>
 
       <div style={{ display: "flex", gap: "14px", alignItems: "center", paddingRight: "20px" }}>
-        <div className="brand-icon-wrapper" style={{ width: "44px", height: "44px" }}>
-          <DiscLogoIcon size={26} />
+        <div className="brand-icon-wrapper" style={{ width: "40px", height: "40px" }}>
+          <DiscLogoIcon size={24} />
         </div>
         <div>
-          <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text)", marginBottom: "4px" }}>
-            {getT("appAvailableTitle", "Discis App Available!")}
+          <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text)", marginBottom: "4px" }}>
+            {getT("appAvailableTitle", "Discis App Available")}
           </h3>
           <p style={{ fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.4, marginBottom: "10px" }}>
-            {getT("appAvailableText", "Install Discis for 100% offline scorecard tracking.")}
+            {getT("appAvailableText", "Install Discis for offline scorecard tracking.")}
           </p>
           <button
             type="button"
             className="btn btn-primary"
-            style={{ padding: "8px 14px", fontSize: "0.85rem" }}
+            style={{ padding: "6px 14px", fontSize: "0.82rem" }}
             onClick={handleInstall}
           >
-            📲 {getT("installAppBtn", "Install App")}
+            {getT("installAppBtn", "Install App")}
           </button>
         </div>
       </div>

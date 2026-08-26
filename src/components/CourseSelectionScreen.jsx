@@ -23,7 +23,7 @@ export default function CourseSelectionScreen({
   const [activeTab, setActiveTab] = useState("api"); // 'api' | 'recent' | 'custom'
   const [countries, setCountries] = useState([]);
   const [regions, setRegions] = useState([]);
-  const [selectedCountry, setSelectedCountry] = useState("FI"); // Default Finland or first
+  const [selectedCountry, setSelectedCountry] = useState("FI");
   const [selectedRegion, setSelectedRegion] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [apiCourses, setApiCourses] = useState([]);
@@ -120,12 +120,11 @@ export default function CourseSelectionScreen({
   // Request GPS Location & Sort by distance
   const handleFindNearby = async () => {
     setIsLocating(true);
-    setGpsStatusMessage(getT("locatingGps", {}, "Locating your position..."));
+    setGpsStatusMessage(getT("locatingGps", {}, "Locating position..."));
     try {
       const coords = await getUserCoordinates();
       setUserLocation(coords);
-      setGpsStatusMessage(getT("gpsLocationFound", {}, "Location found! Courses sorted by nearest distance."));
-      // Clear message after 4s
+      setGpsStatusMessage(getT("gpsLocationFound", {}, "Location found. Courses sorted by distance."));
       setTimeout(() => setGpsStatusMessage(""), 4000);
     } catch (err) {
       console.warn("GPS error:", err);
@@ -147,7 +146,6 @@ export default function CourseSelectionScreen({
       list = apiCourses.length > 0 ? apiCourses : DEFAULT_FALLBACK_COURSES;
     }
 
-    // Search filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter((c) => {
@@ -158,7 +156,6 @@ export default function CourseSelectionScreen({
       });
     }
 
-    // If user GPS location is known, calculate distance and sort
     if (userLocation) {
       list = list.map((course) => {
         const distKm =
@@ -193,7 +190,6 @@ export default function CourseSelectionScreen({
       course.primary_layout?.holes || course.holes || 18;
     setConfiguredHoleCount(holeCount);
     
-    // Default hole pars: 3 per hole or primary_layout par
     const defaultPars = Array.from({ length: holeCount }, () => 3);
     setConfiguredPars(defaultPars);
     setIsConfigModalOpen(true);
@@ -213,7 +209,6 @@ export default function CourseSelectionScreen({
       attributes: course.attributes || null
     };
 
-    // Save to recent courses
     try {
       const updatedRecents = [
         course,
@@ -280,10 +275,10 @@ export default function CourseSelectionScreen({
               onClick={onBack}
               style={{ padding: "6px 12px", fontSize: "0.85rem" }}
             >
-              ⬅ {getT("backBtn", {}, "Back")}
+              {getT("backBtn", {}, "Back")}
             </button>
             <h2 className="card-title" style={{ margin: 0 }}>
-              ⛳ {getT("courseSelectionTitle", {}, "Select Course")}
+              {getT("courseSelectionTitle", {}, "Select Course")}
             </h2>
             <div style={{ width: "60px" }} />
           </div>
@@ -295,32 +290,32 @@ export default function CourseSelectionScreen({
               className={`course-tab-btn ${activeTab === "api" ? "active" : ""}`}
               onClick={() => setActiveTab("api")}
             >
-              🌐 {getT("apiCoursesTab", {}, "Directory")}
+              {getT("apiCoursesTab", {}, "Directory")}
             </button>
             <button
               type="button"
               className={`course-tab-btn ${activeTab === "recent" ? "active" : ""}`}
               onClick={() => setActiveTab("recent")}
             >
-              🕒 {getT("recentCoursesTab", {}, "Recents")} ({recentCourses.length})
+              {getT("recentCoursesTab", {}, "Recents")} ({recentCourses.length})
             </button>
             <button
               type="button"
               className={`course-tab-btn ${activeTab === "custom" ? "active" : ""}`}
               onClick={() => setActiveTab("custom")}
             >
-              🛠️ {getT("customCourseTab", {}, "Custom")}
+              {getT("customCourseTab", {}, "Custom")}
             </button>
           </div>
 
           {/* GPS Nearby Button */}
           <button
             type="button"
-            className={`btn-gps-nearby ${isLocating ? "locating" : ""}`}
+            className="btn-gps-nearby"
             onClick={handleFindNearby}
             disabled={isLocating}
           >
-            <MapPinIcon size={18} />
+            <MapPinIcon size={16} />
             {isLocating
               ? getT("locatingGps", {}, "Locating...")
               : getT("findNearbyBtn", {}, "Find Nearby Courses (GPS)")}
@@ -412,7 +407,7 @@ export default function CourseSelectionScreen({
               className="btn btn-primary"
               onClick={() => setIsCustomBuilderOpen(true)}
             >
-              {getT("createCustomCourseBtn", {}, "+ Create New Custom Course")}
+              {getT("createCustomCourseBtn", {}, "Create Custom Course")}
             </button>
           )}
         </div>
@@ -420,20 +415,20 @@ export default function CourseSelectionScreen({
 
       {/* Course List Results */}
       <section>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", padding: "0 4px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", padding: "0 4px" }}>
           <span style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 700 }}>
             {getT("coursesFoundCount", { count: processedCourses.length }, `${processedCourses.length} courses found`)}
           </span>
           {isLoadingCourses && (
             <span style={{ fontSize: "0.8rem", color: "var(--accent)" }}>
-              Ladataan...
+              ...
             </span>
           )}
         </div>
 
         {processedCourses.length === 0 ? (
-          <div className="card" style={{ textAlign: "center", padding: "30px 20px" }}>
-            <p style={{ color: "var(--muted)", marginBottom: "16px" }}>
+          <div className="card" style={{ textAlign: "center", padding: "24px 16px" }}>
+            <p style={{ color: "var(--muted)", marginBottom: "14px" }}>
               {activeTab === "recent"
                 ? getT("noRecentCourses", {}, "No recent courses.")
                 : getT("noCoursesFound", {}, "No courses found matching criteria.")}
@@ -446,7 +441,7 @@ export default function CourseSelectionScreen({
                 handleOpenCourseCustomizer(fallback);
               }}
             >
-              ⚡ Käytä standardirataa (18 väylää)
+              Standard (18)
             </button>
           </div>
         ) : (
@@ -488,16 +483,16 @@ export default function CourseSelectionScreen({
                     <h3 className="course-item-title">{course.name}</h3>
                     {distanceFormatted && (
                       <span className="course-distance-badge">
-                        📍 {distanceFormatted}
+                        {distanceFormatted}
                       </span>
                     )}
                   </div>
 
                   <div className="course-item-meta">
-                    {course.locality && <span>📍 {course.locality}</span>}
-                    {course.country_code && <span>🌍 {course.country_code}</span>}
+                    {course.locality && <span>{course.locality}</span>}
+                    {course.country_code && <span>({course.country_code})</span>}
                     {course.operational_status && (
-                      <span style={{ color: course.operational_status === "open" ? "#10b981" : "var(--muted)" }}>
+                      <span style={{ color: course.operational_status === "open" ? "var(--good)" : "var(--muted)" }}>
                         • {course.operational_status === "open" ? getT("badgeOpen", {}, "Open") : course.operational_status}
                       </span>
                     )}
@@ -505,14 +500,14 @@ export default function CourseSelectionScreen({
 
                   <div className="course-metrics-row">
                     <span className="metric-pill highlight">
-                      ⛳ {getT("holesCount", { count: holesCount }, `${holesCount} holes`)}
+                      {getT("holesCount", { count: holesCount }, `${holesCount} holes`)}
                     </span>
                     <span className="metric-pill">
-                      🎯 {getT("parTotal", { par: parTotal }, `Par ${parTotal}`)}
+                      {getT("parTotal", { par: parTotal }, `Par ${parTotal}`)}
                     </span>
                     {lengthM && (
                       <span className="metric-pill">
-                        📏 {distanceUnit === "ft" ? getT("lengthFeet", { len: lengthFt }, `${lengthFt} ft`) : getT("lengthMeters", { len: lengthM }, `${lengthM} m`)}
+                        {distanceUnit === "ft" ? getT("lengthFeet", { len: lengthFt }, `${lengthFt} ft`) : getT("lengthMeters", { len: lengthM }, `${lengthM} m`)}
                       </span>
                     )}
                   </div>
@@ -521,38 +516,38 @@ export default function CourseSelectionScreen({
                   <div className="course-badges-row">
                     {course.verification_strength && (
                       <span className="course-tag verified">
-                        ✓ {course.verification_strength}
+                        {course.verification_strength}
                       </span>
                     )}
                     {course.attributes?.baskets_permanent && (
-                      <span className="course-tag">🧺 {getT("badgePermanentBaskets", {}, "Permanent Baskets")}</span>
+                      <span className="course-tag">{getT("badgePermanentBaskets", {}, "Permanent Baskets")}</span>
                     )}
                     {course.attributes?.tees_permanent && (
-                      <span className="course-tag">🟦 {getT("badgeTees", {}, "Tee Pads")}</span>
+                      <span className="course-tag">{getT("badgeTees", {}, "Tee Pads")}</span>
                     )}
                     {course.attributes?.has_restrooms && (
-                      <span className="course-tag">🚻 {getT("badgeRestrooms", {}, "Restrooms")}</span>
+                      <span className="course-tag">{getT("badgeRestrooms", {}, "Restrooms")}</span>
                     )}
                     {course.attributes?.has_drinking_water && (
-                      <span className="course-tag">💧 {getT("badgeWater", {}, "Drinking Water")}</span>
+                      <span className="course-tag">{getT("badgeWater", {}, "Drinking Water")}</span>
                     )}
                     {course.attributes?.dog_friendly && (
-                      <span className="course-tag">🐕 {getT("badgeDogFriendly", {}, "Dog Friendly")}</span>
+                      <span className="course-tag">{getT("badgeDogFriendly", {}, "Dog Friendly")}</span>
                     )}
                   </div>
 
                   {/* Select CTA */}
-                  <div style={{ marginTop: "12px", display: "flex", justifyContent: "flex-end" }}>
+                  <div style={{ marginTop: "10px", display: "flex", justifyContent: "flex-end" }}>
                     <button
                       type="button"
                       className="btn btn-primary"
-                      style={{ padding: "8px 16px", fontSize: "0.85rem" }}
+                      style={{ padding: "7px 14px", fontSize: "0.82rem" }}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleOpenCourseCustomizer(course);
                       }}
                     >
-                      {getT("startRoundWithCourseBtn", {}, "Select Course")} ➔
+                      {getT("startRoundWithCourseBtn", {}, "Select Course")}
                     </button>
                   </div>
                 </div>
@@ -591,11 +586,11 @@ export default function CourseSelectionScreen({
 
             <div className="modal-body">
               <p className="card-subtitle">
-                Tarkista väylämäärä ja par-tulokset ennen kierroksen aloittamista:
+                {configuredHoleCount} {getT("holesCount", { count: configuredHoleCount }, "holes")}:
               </p>
 
               {/* Quick Hole Count Presets */}
-              <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
+              <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
                 {[9, 18, 27].map((num) => (
                   <button
                     key={num}
@@ -607,14 +602,14 @@ export default function CourseSelectionScreen({
                       setConfiguredPars(Array.from({ length: num }, () => 3));
                     }}
                   >
-                    {num} väylää
+                    {num}
                   </button>
                 ))}
               </div>
 
               {/* Individual Hole Pars Grid */}
               <div style={{ maxHeight: "240px", overflowY: "auto", paddingRight: "4px" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
                   {Array.from({ length: configuredHoleCount }).map((_, idx) => {
                     const currentPar = configuredPars[idx] || 3;
                     return (
@@ -623,7 +618,7 @@ export default function CourseSelectionScreen({
                         style={{
                           background: "var(--row-bg)",
                           border: "1px solid var(--card-border)",
-                          borderRadius: "8px",
+                          borderRadius: "6px",
                           padding: "6px 8px",
                           display: "flex",
                           alignItems: "center",
@@ -634,7 +629,7 @@ export default function CourseSelectionScreen({
                           #{idx + 1}
                         </span>
                         <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                          <span style={{ fontSize: "0.8rem", color: "var(--text)" }}>Par</span>
+                          <span style={{ fontSize: "0.78rem", color: "var(--text)" }}>Par</span>
                           <select
                             value={currentPar}
                             onChange={(e) => {
@@ -666,7 +661,7 @@ export default function CourseSelectionScreen({
               </div>
 
               <div style={{ textAlign: "right", fontSize: "0.85rem", fontWeight: 700, color: "var(--accent)" }}>
-                Yhteensä Par {configuredPars.slice(0, configuredHoleCount).reduce((a, b) => a + (b || 3), 0)}
+                Par {configuredPars.slice(0, configuredHoleCount).reduce((a, b) => a + (b || 3), 0)}
               </div>
             </div>
 
@@ -689,7 +684,7 @@ export default function CourseSelectionScreen({
                   )
                 }
               >
-                🚀 Aloita peli ({configuredHoleCount} väylää)
+                {getT("startRoundWithCourseBtn", {}, "Start Round")}
               </button>
             </div>
           </div>

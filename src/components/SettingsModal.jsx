@@ -8,8 +8,6 @@ export default function SettingsModal({
   onSelectTheme,
   distanceUnit,
   onToggleUnit,
-  soundEnabled,
-  onToggleSound,
   onClearData,
   t
 }) {
@@ -40,7 +38,7 @@ export default function SettingsModal({
         <div className="modal-body">
           {/* Theme Section */}
           <section>
-            <h3 style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "4px" }}>
+            <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "4px" }}>
               {getT("themeSectionTitle", "Color Theme")}
             </h3>
             <p className="card-subtitle">
@@ -64,7 +62,7 @@ export default function SettingsModal({
                     onClick={() => onSelectTheme(theme.id)}
                   >
                     <div style={{ textAlign: "left" }}>
-                      <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--text)" }}>
+                      <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--text)" }}>
                         {getT(theme.nameKey, theme.id)}
                         {isSelected && <span style={{ color: "var(--accent)", marginLeft: "6px" }}>✓</span>}
                       </div>
@@ -90,7 +88,7 @@ export default function SettingsModal({
 
           {/* Units Section */}
           <section style={{ borderTop: "1px solid var(--card-border)", paddingTop: "14px" }}>
-            <h3 style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "4px" }}>
+            <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "4px" }}>
               {getT("unitsSectionTitle", "Distance Unit")}
             </h3>
             <p className="card-subtitle">
@@ -117,28 +115,9 @@ export default function SettingsModal({
             </div>
           </section>
 
-          {/* Audio Section */}
-          <section style={{ borderTop: "1px solid var(--card-border)", paddingTop: "14px" }}>
-            <h3 style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "4px" }}>
-              {getT("soundSectionTitle", "Audio & Feedback")}
-            </h3>
-            <p className="card-subtitle">
-              {getT("soundSectionSubtitle", "Synthesized sound effects:")}
-            </p>
-
-            <button
-              type="button"
-              className={`btn ${soundEnabled ? "btn-primary" : "btn-secondary"}`}
-              style={{ width: "100%" }}
-              onClick={onToggleSound}
-            >
-              {soundEnabled ? `🔊 ${getT("soundEnabled", "Sounds Enabled")}` : `🔇 ${getT("soundDisabled", "Sounds Muted")}`}
-            </button>
-          </section>
-
           {/* Danger Zone: Clear Data */}
           <section style={{ borderTop: "1px solid var(--card-border)", paddingTop: "14px" }}>
-            <h3 style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "4px", color: "var(--danger)" }}>
+            <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "4px", color: "var(--danger)" }}>
               {getT("dataSectionTitle", "Data & Storage")}
             </h3>
             <p className="card-subtitle">

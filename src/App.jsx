@@ -15,7 +15,6 @@ import {
   THEME_STORAGE_KEY,
   LANG_STORAGE_KEY,
   UNIT_STORAGE_KEY,
-  SOUND_STORAGE_KEY,
   getRandomPlayerColor,
   DEFAULT_FALLBACK_COURSES
 } from "./constants/gameConstants";
@@ -74,17 +73,7 @@ export default function App() {
     }
   });
 
-  // 4. Sound Effects State
-  const [soundEnabled, setSoundEnabled] = useState(() => {
-    try {
-      const stored = localStorage.getItem(SOUND_STORAGE_KEY);
-      return stored !== null ? JSON.parse(stored) : true;
-    } catch (e) {
-      return true;
-    }
-  });
-
-  // 5. Active Game State
+  // 4. Active Game State
   const [activeGame, setActiveGame] = useState(() => {
     try {
       const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -107,12 +96,12 @@ export default function App() {
     }
   }, [activeGame]);
 
-  // 6. Navigation Screen: 'setup' | 'course_selection' | 'game'
+  // 5. Navigation Screen: 'setup' | 'course_selection' | 'game'
   const [currentScreen, setCurrentScreen] = useState(() => {
     return activeGame ? "game" : "setup";
   });
 
-  // 7. Setup Players State
+  // 6. Setup Players State
   const [setupPlayers, setSetupPlayers] = useState(() => {
     const defaultColor1 = getRandomPlayerColor();
     const defaultColor2 = getRandomPlayerColor([defaultColor1]);
@@ -122,10 +111,10 @@ export default function App() {
     ];
   });
 
-  // 8. Saved Games History List
+  // 7. Saved Games History List
   const [savedGames, setSavedGames] = useState(() => getSavedGames());
 
-  // 9. Modals State
+  // 8. Modals State
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isLanguageOpen, setIsLanguageOpen] = useState(false);
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
@@ -292,11 +281,7 @@ export default function App() {
   // Start brand new round after completing
   const handleNewGameFromFinish = () => {
     if (activeGame) {
-      // Find winner
       const players = activeGame.players || [];
-      const holes = activeGame.course?.holes || [];
-      const totalCoursePar = holes.reduce((a, b) => a + b.par, 0);
-
       const ranked = [...players].sort((a, b) => {
         const aSum = a.scores.reduce((sum, s) => sum + (s || 0), 0);
         const bSum = b.scores.reduce((sum, s) => sum + (s || 0), 0);
@@ -391,7 +376,6 @@ export default function App() {
           onExitGame={() => setIsExitModalOpen(true)}
           onNewGame={handleNewGameFromFinish}
           distanceUnit={distanceUnit}
-          soundEnabled={soundEnabled}
           t={t}
         />
       )}
@@ -410,14 +394,6 @@ export default function App() {
           setDistanceUnit(u);
           try {
             localStorage.setItem(UNIT_STORAGE_KEY, u);
-          } catch (e) {}
-        }}
-        soundEnabled={soundEnabled}
-        onToggleSound={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          try {
-            localStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(next));
           } catch (e) {}
         }}
         onClearData={handleClearData}

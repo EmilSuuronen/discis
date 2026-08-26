@@ -25,7 +25,6 @@ export const SAVED_GAMES_KEY = "discis_saved_games";
 export const THEME_STORAGE_KEY = "discis_theme";
 export const LANG_STORAGE_KEY = "discis_language";
 export const UNIT_STORAGE_KEY = "discis_unit";
-export const SOUND_STORAGE_KEY = "discis_sound_enabled";
 export const CUSTOM_COURSES_KEY = "discis_custom_courses";
 export const RECENT_PLAYERS_KEY = "discis_recent_players";
 export const API_CACHE_KEY_PREFIX = "discis_api_cache_";

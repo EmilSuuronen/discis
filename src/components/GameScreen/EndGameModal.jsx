@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   calculateLeaderboard,
-  calculatePlayerStats,
   formatScoreVsPar
 } from "../../utils/discGolfLogic";
 import { TrophyIcon } from "../icons/Icons";
@@ -24,17 +23,17 @@ export default function EndGameModal({
 
   const handleShare = () => {
     try {
-      let text = `⛳ Discis Disc Golf Round Summary\n`;
+      let text = `Discis - Disc Golf Round Summary\n`;
       text += `Course: ${course.name} (${holes.length} holes, Par ${course.parTotal || 54})\n\n`;
-      text += `🏆 Leaderboard:\n`;
+      text += `Leaderboard:\n`;
 
-      leaderboard.forEach((p, idx) => {
+      leaderboard.forEach((p) => {
         const placeStr = p.isTied ? `T${p.rank}` : `${p.rank}.`;
         const vsParStr = formatScoreVsPar(p.scoreVsPar);
         text += `${placeStr} ${p.name}: ${vsParStr} (${p.totalThrows} throws)\n`;
       });
 
-      text += `\nTracked with Discis – Disc Golf Scorecard`;
+      text += `\nTracked with Discis - Disc Golf Scorecard`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text);
@@ -58,12 +57,12 @@ export default function EndGameModal({
       >
         <div className="modal-header">
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div className="brand-icon-wrapper" style={{ width: "36px", height: "36px" }}>
-              <TrophyIcon size={20} />
+            <div className="brand-icon-wrapper" style={{ width: "32px", height: "32px" }}>
+              <TrophyIcon size={18} />
             </div>
             <div>
-              <h2>{getT("gameOverTitle", {}, "Round Complete!")}</h2>
-              <span style={{ fontSize: "0.82rem", color: "var(--accent)", fontWeight: 700 }}>
+              <h2>{getT("gameOverTitle", {}, "Round Complete")}</h2>
+              <span style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
                 {course.name}
               </span>
             </div>
@@ -77,15 +76,15 @@ export default function EndGameModal({
               style={{
                 textAlign: "center",
                 padding: "12px",
-                background: "linear-gradient(135deg, rgba(255, 107, 0, 0.2), rgba(255, 170, 0, 0.15))",
-                border: "1px solid var(--accent)",
+                background: "var(--row-bg)",
+                border: "1px solid var(--card-border)",
                 borderRadius: "var(--radius-sm)"
               }}
             >
-              <h3 style={{ fontSize: "1.2rem", color: "#fff", fontWeight: 800 }}>
-                🏆 {getT("winnerAnnounce", { name: winner.name }, `${winner.name} wins!`)}
+              <h3 style={{ fontSize: "1.15rem", color: "var(--text)", fontWeight: 800 }}>
+                {getT("winnerAnnounce", { name: winner.name }, `${winner.name} wins!`)}
               </h3>
-              <p style={{ fontSize: "0.9rem", color: "var(--secondary-accent)", marginTop: "4px", fontWeight: 700 }}>
+              <p style={{ fontSize: "0.88rem", color: "var(--accent)", marginTop: "4px", fontWeight: 700 }}>
                 {formatScoreVsPar(winner.scoreVsPar)} ({winner.totalThrows} {getT("totalThrowsCount", { throws: winner.totalThrows }, "throws")})
               </p>
             </div>
@@ -149,7 +148,7 @@ export default function EndGameModal({
 
           {/* Full Leaderboard List */}
           <div>
-            <h4 style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "var(--muted)", letterSpacing: "0.04em", marginBottom: "8px" }}>
+            <h4 style={{ fontSize: "0.82rem", textTransform: "uppercase", color: "var(--muted)", letterSpacing: "0.04em", marginBottom: "8px" }}>
               {getT("podiumTitle", {}, "Final Standings")}
             </h4>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -174,20 +173,20 @@ export default function EndGameModal({
                       className="swatch-dot mini"
                       style={{ backgroundColor: p.color }}
                     />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                    <span style={{ fontWeight: 700, fontSize: "0.92rem" }}>
                       {p.name}
                     </span>
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                    <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                       {p.totalThrows} {getT("totalThrowsCount", { throws: p.totalThrows }, "throws")}
                     </span>
                     <span
                       style={{
                         fontFamily: "Outfit, sans-serif",
                         fontWeight: 800,
-                        fontSize: "1.05rem",
+                        fontSize: "1rem",
                         color:
                           p.scoreVsPar < 0
                             ? "var(--good)"
@@ -206,7 +205,7 @@ export default function EndGameModal({
 
           {/* Cumulative Stats Grid */}
           <div>
-            <h4 style={{ fontSize: "0.85rem", textTransform: "uppercase", color: "var(--muted)", letterSpacing: "0.04em", marginBottom: "8px" }}>
+            <h4 style={{ fontSize: "0.82rem", textTransform: "uppercase", color: "var(--muted)", letterSpacing: "0.04em", marginBottom: "8px" }}>
               {getT("statsTitle", {}, "Round Statistics")} ({winner?.name})
             </h4>
             {winner && (
@@ -247,7 +246,7 @@ export default function EndGameModal({
             style={{ width: "100%" }}
             onClick={handleShare}
           >
-            📋 {copyFeedback ? getT("copiedToClipboard", {}, "Copied to clipboard!") : getT("shareScorecardBtn", {}, "Share Scorecard")}
+            {copyFeedback ? getT("copiedToClipboard", {}, "Copied to clipboard!") : getT("shareScorecardBtn", {}, "Share Scorecard")}
           </button>
 
           <button
@@ -256,7 +255,7 @@ export default function EndGameModal({
             style={{ width: "100%" }}
             onClick={onNewGame}
           >
-            🔄 {getT("newGameBtn", {}, "New Round")}
+            {getT("newGameBtn", {}, "New Round")}
           </button>
         </div>
       </div>

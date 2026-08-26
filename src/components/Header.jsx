@@ -29,9 +29,7 @@ export default function Header({
           <DiscLogoIcon size={24} />
         </div>
         <div className="brand-text-group">
-          <h1 className="brand-title">
-            Dis<span>cis</span>
-          </h1>
+          <h1 className="brand-title">Discis</h1>
           <span className="brand-subtitle">
             {t("appSubtitle", "Disc Golf Scorecard")}
           </span>
