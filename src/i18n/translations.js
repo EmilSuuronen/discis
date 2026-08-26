@@ -34,7 +34,7 @@ export const TRANSLATIONS = {
     colorPickerSubtitle: "Valitse pelaajalle tunnusväri:",
 
     // PWA Install Card
-    appAvailableTitle: "Discis saatavilla sovelluksena",
+    appAvailableTitle: "Discis Sovellus",
     appAvailableText: "Asenna Discis puhelimen aloitusnäyttöön offline-käyttöä varten.",
     installAppBtn: "Asenna sovellus",
 
@@ -215,9 +215,9 @@ export const TRANSLATIONS = {
 
     // Putting Minigame
     puttingMinigameTitle: "Puttipeli",
-    puttingSubtitle: "Harjoittele putteja ja haasta tuuli",
-    puttingChallengeCardTitle: "Puttiharjoitus & Tuulihaaste",
-    puttingChallengeCardDesc: "Heitä putteja koriin ja tee mahdollisimman pitkä putkiputki vaihtuvissa tuuliolosuhteissa.",
+    puttingSubtitle: "Harjoittele putteja",
+    puttingChallengeCardTitle: "Puttiharjoitus",
+    puttingChallengeCardDesc: "Puttaa koriin ja tee mahdollisimman pitkä striikki vaihtuvissa tuuliolosuhteissa.",
     playPuttingGameBtn: "Pelaa puttipeliä",
     puttingTargetSubtitle: "Etäisyys: {dist}",
     streakLabel: "PUTKI",
@@ -469,9 +469,9 @@ export const TRANSLATIONS = {
     // Putting Minigame
     puttingMinigameTitle: "Putting Challenge",
     puttingSubtitle: "Practice your putts against dynamic wind conditions",
-    puttingChallengeCardTitle: "Putting Range & Wind Challenge",
-    puttingChallengeCardDesc: "Putt into the basket and build the longest streak possible as wind speed and direction shift with every make.",
-    playPuttingGameBtn: "Play Putting Challenge",
+    puttingChallengeCardTitle: "Putt Challenge",
+    puttingChallengeCardDesc: "Putt into the basket and build the longest streak possible as wind speed and direction shift with every throw.",
+    playPuttingGameBtn: "Play Putt Challenge",
     puttingTargetSubtitle: "Target: {dist}",
     streakLabel: "STREAK",
     bestStreakLabel: "BEST",
