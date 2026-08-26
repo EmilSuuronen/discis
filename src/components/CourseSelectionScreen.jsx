@@ -63,7 +63,14 @@ export default function CourseSelectionScreen({
   const [isCustomBuilderOpen, setIsCustomBuilderOpen] = useState(false);
   const [newCourseName, setNewCourseName] = useState("");
   const [newCourseHoles, setNewCourseHoles] = useState(18);
-  const [newCourseTotalPar, setNewCourseTotalPar] = useState("");
+  const [newCourseTotalPar, setNewCourseTotalPar] = useState(54);
+
+  const handleOpenCustomBuilder = () => {
+    setNewCourseName("");
+    setNewCourseHoles(18);
+    setNewCourseTotalPar(54);
+    setIsCustomBuilderOpen(true);
+  };
 
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
 
@@ -231,17 +238,19 @@ export default function CourseSelectionScreen({
     onSelectCourseAndStart(finalizedCourse);
   };
 
-  // Save new custom course preset
+  // Save new custom course preset & start round
   const handleSaveCustomCourse = () => {
-    if (!newCourseName.trim()) return;
     const holeCount = Math.max(1, Math.min(36, parseInt(newCourseHoles, 10) || 18));
-    const customPar = newCourseTotalPar ? parseInt(newCourseTotalPar, 10) : null;
+    const customPar = parseInt(newCourseTotalPar, 10) || (holeCount * 3);
+    const courseName =
+      newCourseName.trim() || getT("customCourseDefaultName", {}, "Custom Course");
 
     const customObj = {
       id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-      name: newCourseName.trim(),
-      locality: "Custom Course",
+      name: courseName,
+      locality: getT("customCourseTab", {}, "Custom Course"),
       holes: holeCount,
+      parTotal: customPar,
       operational_status: "open",
       confidence_score: 1.0,
       verification_strength: "strong",
@@ -256,7 +265,12 @@ export default function CourseSelectionScreen({
       }
     };
 
-    const updated = [customObj, ...customCourses];
+    const updated = [
+      customObj,
+      ...customCourses.filter(
+        (c) => c.name !== customObj.name || c.holes !== customObj.holes
+      )
+    ];
     setCustomCourses(updated);
     try {
       localStorage.setItem(CUSTOM_COURSES_KEY, JSON.stringify(updated));
@@ -266,7 +280,8 @@ export default function CourseSelectionScreen({
 
     setIsCustomBuilderOpen(false);
     setNewCourseName("");
-    setNewCourseTotalPar("");
+    setNewCourseHoles(18);
+    setNewCourseTotalPar(54);
     handleStartRound(customObj, holeCount);
   };
 
@@ -275,7 +290,7 @@ export default function CourseSelectionScreen({
       {/* Course Header & Tabs */}
       <section className="card">
         <div className="course-screen-header">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
             <button
               type="button"
               className="btn btn-ghost"
@@ -284,10 +299,17 @@ export default function CourseSelectionScreen({
             >
               {getT("backBtn", {}, "Back")}
             </button>
-            <h2 className="card-title" style={{ margin: 0 }}>
+            <h2 className="card-title" style={{ margin: 0, fontSize: "1.1rem" }}>
               {getT("courseSelectionTitle", {}, "Select Course")}
             </h2>
-            <div style={{ width: "60px" }} />
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleOpenCustomBuilder}
+              style={{ padding: "6px 12px", fontSize: "0.82rem", fontWeight: 700 }}
+            >
+              + {getT("customBtn", {}, "Custom")}
+            </button>
           </div>
 
           {/* Navigation Tabs: Directory | Recents | Custom */}
@@ -315,18 +337,37 @@ export default function CourseSelectionScreen({
             </button>
           </div>
 
-          {/* GPS Nearby Button */}
-          <button
-            type="button"
-            className="btn-gps-nearby"
-            onClick={handleFindNearby}
-            disabled={isLocating}
-          >
-            <MapPinIcon size={16} />
-            {isLocating
-              ? getT("locatingGps", {}, "Locating...")
-              : getT("findNearbyBtn", {}, "Find Nearby Courses (GPS)")}
-          </button>
+          {/* Action Row: GPS Nearby + Custom Course */}
+          <div style={{ display: "flex", gap: "8px" }}>
+            <button
+              type="button"
+              className="btn-gps-nearby"
+              style={{ flex: 1 }}
+              onClick={handleFindNearby}
+              disabled={isLocating}
+            >
+              <MapPinIcon size={16} />
+              {isLocating
+                ? getT("locatingGps", {}, "Locating...")
+                : getT("findNearbyBtn", {}, "GPS Nearby")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{
+                flex: 1,
+                fontWeight: 700,
+                fontSize: "0.85rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px"
+              }}
+              onClick={handleOpenCustomBuilder}
+            >
+              + {getT("customCourseActionBtn", {}, "Custom Course")}
+            </button>
+          </div>
 
           {gpsStatusMessage && (
             <div style={{ fontSize: "0.8rem", color: "var(--accent)", textAlign: "center", fontWeight: 600 }}>
@@ -669,7 +710,7 @@ export default function CourseSelectionScreen({
             aria-modal="true"
           >
             <div className="modal-header">
-              <h2>{getT("customCourseModalTitle", {}, "Create Custom Course")}</h2>
+              <h2>{getT("customCourseModalTitle", {}, "Custom Course")}</h2>
               <button
                 type="button"
                 className="modal-close-btn"
@@ -682,48 +723,145 @@ export default function CourseSelectionScreen({
             <div className="modal-body">
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
-                  {getT("customCourseNameLabel", {}, "Course Name")}
+                  {getT("customCourseNameLabel", {}, "Course Name (Optional)")}
                 </label>
                 <input
                   type="text"
                   className="search-input"
-                  placeholder={getT("customCourseNamePlaceholder", {}, "e.g. Backyard 9")}
+                  placeholder={getT("customCourseNamePlaceholder", {}, "e.g. Custom Course")}
                   value={newCourseName}
                   onChange={(e) => setNewCourseName(e.target.value)}
                   autoFocus
                 />
               </div>
 
-              <div style={{ marginTop: "12px" }}>
+              {/* Hole count with stepper & presets */}
+              <div style={{ marginTop: "14px" }}>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
                   {getT("customCourseHolesLabel", {}, "Number of Holes")}
                 </label>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ minWidth: "44px", height: "42px", fontSize: "1.2rem", fontWeight: 700, padding: 0 }}
+                    onClick={() => {
+                      const current = parseInt(newCourseHoles, 10) || 18;
+                      const next = Math.max(1, current - 1);
+                      setNewCourseHoles(next);
+                      const currentPar = parseInt(newCourseTotalPar, 10);
+                      if (currentPar === current * 3) {
+                        setNewCourseTotalPar(next * 3);
+                      }
+                    }}
+                  >
+                    -
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    max="36"
+                    className="search-input"
+                    style={{ textAlign: "center", fontWeight: 700, fontSize: "1.05rem" }}
+                    value={newCourseHoles}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      if (!isNaN(val)) {
+                        setNewCourseHoles(val);
+                      } else {
+                        setNewCourseHoles("");
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ minWidth: "44px", height: "42px", fontSize: "1.2rem", fontWeight: 700, padding: 0 }}
+                    onClick={() => {
+                      const current = parseInt(newCourseHoles, 10) || 18;
+                      const next = Math.min(36, current + 1);
+                      setNewCourseHoles(next);
+                      const currentPar = parseInt(newCourseTotalPar, 10);
+                      if (currentPar === current * 3) {
+                        setNewCourseTotalPar(next * 3);
+                      }
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                   {[9, 18, 27].map((h) => (
                     <button
                       key={h}
                       type="button"
-                      className={`btn ${newCourseHoles === h ? "btn-primary" : "btn-secondary"}`}
-                      style={{ flex: 1 }}
-                      onClick={() => setNewCourseHoles(h)}
+                      className={`btn ${Number(newCourseHoles) === h ? "btn-primary" : "btn-secondary"}`}
+                      style={{ flex: 1, padding: "6px 0", fontSize: "0.82rem" }}
+                      onClick={() => {
+                        setNewCourseHoles(h);
+                        setNewCourseTotalPar(h * 3);
+                      }}
                     >
-                      {h}
+                      {getT("holesCount", { count: h }, `${h} holes`)}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div style={{ marginTop: "12px" }}>
+              {/* Total Par with stepper & chips */}
+              <div style={{ marginTop: "14px" }}>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
-                  {getT("courseParLabel", {}, "Course Par (Optional)")}
+                  {getT("customCourseTotalParLabel", {}, "Total Course Par")}
                 </label>
-                <input
-                  type="number"
-                  className="search-input"
-                  placeholder="e.g. 54"
-                  value={newCourseTotalPar}
-                  onChange={(e) => setNewCourseTotalPar(e.target.value)}
-                />
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ minWidth: "44px", height: "42px", fontSize: "1.2rem", fontWeight: 700, padding: 0 }}
+                    onClick={() => {
+                      const current = parseInt(newCourseTotalPar, 10) || 54;
+                      setNewCourseTotalPar(Math.max(1, current - 1));
+                    }}
+                  >
+                    -
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    max="200"
+                    className="search-input"
+                    style={{ textAlign: "center", fontWeight: 700, fontSize: "1.05rem" }}
+                    value={newCourseTotalPar}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      setNewCourseTotalPar(!isNaN(val) ? val : "");
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ minWidth: "44px", height: "42px", fontSize: "1.2rem", fontWeight: 700, padding: 0 }}
+                    onClick={() => {
+                      const current = parseInt(newCourseTotalPar, 10) || 54;
+                      setNewCourseTotalPar(Math.min(200, current + 1));
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: "6px", marginTop: "8px", flexWrap: "wrap" }}>
+                  {[27, 54, 58, 60].map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`player-chip ${Number(newCourseTotalPar) === p ? "active" : ""}`}
+                      style={{ fontSize: "0.8rem", padding: "4px 10px" }}
+                      onClick={() => setNewCourseTotalPar(p)}
+                    >
+                      Par {p}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -738,10 +876,9 @@ export default function CourseSelectionScreen({
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={!newCourseName.trim()}
                 onClick={handleSaveCustomCourse}
               >
-                {getT("customCourseSaveBtn", {}, "Save & Select Course")}
+                {getT("customCourseSaveBtn", {}, "Start Round")}
               </button>
             </div>
           </div>

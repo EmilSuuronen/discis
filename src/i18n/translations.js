@@ -65,13 +65,17 @@ export const TRANSLATIONS = {
     noRecentCourses: "Ei aiempia ratoja. Valitse rata listalta aloittaaksesi.",
     createCustomCourseBtn: "Luo uusi oma rata",
     startRoundWithCourseBtn: "Valitse rata",
+    customBtn: "Oma rata",
+    customCourseActionBtn: "Oma rata",
+    customCourseDefaultName: "Oma rata",
 
     // Custom Course Creator Modal
     customCourseModalTitle: "Luo oma rata",
-    customCourseNameLabel: "Radan nimi",
-    customCourseNamePlaceholder: "esim. Kotirata 9 väylää",
+    customCourseNameLabel: "Radan nimi (valinnainen)",
+    customCourseNamePlaceholder: "esim. Oma rata",
     customCourseHolesLabel: "Väylien määrä",
-    customCourseSaveBtn: "Tallenna ja valitse rata",
+    customCourseTotalParLabel: "Radan Par-tulos",
+    customCourseSaveBtn: "Aloita peli",
 
     // Course Attributes & Badges
     badgeOpen: "Avoinna",
@@ -257,13 +261,17 @@ export const TRANSLATIONS = {
     noRecentCourses: "No recent courses. Pick a course from the directory to start.",
     createCustomCourseBtn: "Create Custom Course",
     startRoundWithCourseBtn: "Select Course",
+    customBtn: "Custom",
+    customCourseActionBtn: "Custom Course",
+    customCourseDefaultName: "Custom Course",
 
     // Custom Course Creator Modal
-    customCourseModalTitle: "Create Custom Course",
-    customCourseNameLabel: "Course Name",
-    customCourseNamePlaceholder: "e.g. Local Park 9",
+    customCourseModalTitle: "Custom Course",
+    customCourseNameLabel: "Course Name (Optional)",
+    customCourseNamePlaceholder: "e.g. Custom Course",
     customCourseHolesLabel: "Number of Holes",
-    customCourseSaveBtn: "Save & Select Course",
+    customCourseTotalParLabel: "Total Course Par",
+    customCourseSaveBtn: "Start Round",
 
     // Course Attributes & Badges
     badgeOpen: "Open",
@@ -449,13 +457,17 @@ export const TRANSLATIONS = {
     noRecentCourses: "Inga tidigare banor.",
     createCustomCourseBtn: "Skapa ny egen bana",
     startRoundWithCourseBtn: "Välj bana",
+    customBtn: "Egen bana",
+    customCourseActionBtn: "Egen bana",
+    customCourseDefaultName: "Egen bana",
 
     // Custom Course Creator Modal
-    customCourseModalTitle: "Skapa egen bana",
-    customCourseNameLabel: "Banans namn",
-    customCourseNamePlaceholder: "t.ex. Parkbanan 9 hål",
+    customCourseModalTitle: "Anpassad bana",
+    customCourseNameLabel: "Banans namn (valfritt)",
+    customCourseNamePlaceholder: "t.ex. Egen bana",
     customCourseHolesLabel: "Antal hål",
-    customCourseSaveBtn: "Spara & välj bana",
+    customCourseTotalParLabel: "Banans totala Par",
+    customCourseSaveBtn: "Starta runda",
 
     // Course Attributes & Badges
     badgeOpen: "Öppen",
