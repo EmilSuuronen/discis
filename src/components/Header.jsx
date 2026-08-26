@@ -1,11 +1,13 @@
 import React from "react";
-import { DiscLogoIcon, SettingsIcon } from "./icons/Icons";
+import { DiscLogoIcon, SettingsIcon, TargetIcon } from "./icons/Icons";
 import { FlagFI, FlagEN, FlagSV } from "./icons/Flags";
 
 export default function Header({
   gameActive,
   onOpenSettings,
   onOpenLanguage,
+  onOpenPutting,
+  isPuttingActive = false,
   currentLanguage,
   onBrandClick,
   t
@@ -37,6 +39,19 @@ export default function Header({
       </div>
 
       <div className="header-actions">
+        {onOpenPutting && !gameActive && (
+          <button
+            type="button"
+            className={`header-btn putting-header-btn ${isPuttingActive ? "active" : ""}`}
+            onClick={onOpenPutting}
+            aria-label={t("puttingMinigameTitle", "Putting Challenge")}
+            title={t("puttingMinigameTitle", "Putting Challenge")}
+          >
+            <TargetIcon size={18} />
+            <span className="header-btn-text">{t("puttingMinigameTitle", "Putting")}</span>
+          </button>
+        )}
+
         <button
           type="button"
           className="header-btn lang-btn"

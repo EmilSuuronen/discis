@@ -9,6 +9,7 @@ import LanguageModal from "./components/LanguageModal";
 import ExitGameModal from "./components/ExitGameModal";
 import SavedGameMatrixModal from "./components/SavedGames/SavedGameMatrixModal";
 import ModalDialog from "./components/ModalDialog";
+import PuttingMinigameScreen from "./components/PuttingMinigame/PuttingMinigameScreen";
 
 import {
   LOCAL_STORAGE_KEY,
@@ -342,6 +343,8 @@ export default function App() {
         gameActive={currentScreen === "game"}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenLanguage={() => setIsLanguageOpen(true)}
+        onOpenPutting={() => setCurrentScreen("putting")}
+        isPuttingActive={currentScreen === "putting"}
         currentLanguage={currentLanguage}
         onBrandClick={() => {
           if (currentScreen === "game") {
@@ -367,7 +370,16 @@ export default function App() {
           onDeleteGame={handleDeleteGame}
           onResumeGame={handleResumeGame}
           onOpenMatrix={(game) => setMatrixGameModal(game)}
+          onOpenPutting={() => setCurrentScreen("putting")}
           currentLanguage={currentLanguage}
+          t={t}
+        />
+      )}
+
+      {currentScreen === "putting" && (
+        <PuttingMinigameScreen
+          onExit={() => setCurrentScreen("setup")}
+          distanceUnit={distanceUnit}
           t={t}
         />
       )}

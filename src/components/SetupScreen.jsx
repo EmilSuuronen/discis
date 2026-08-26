@@ -16,6 +16,7 @@ export default function SetupScreen({
   onDeleteGame,
   onResumeGame,
   onOpenMatrix,
+  onOpenPutting,
   currentLanguage,
   t
 }) {
@@ -346,6 +347,33 @@ export default function SetupScreen({
           </button>
         </div>
       </section>
+
+      {/* Putting Practice Minigame Card */}
+      {onOpenPutting && (
+        <section className="card putting-challenge-card">
+          <div className="putting-card-content">
+            <div className="putting-card-text">
+              <h3 className="putting-card-title">
+                {getT("puttingChallengeCardTitle", {}, "Putting Range & Wind Challenge")}
+              </h3>
+              <p className="putting-card-desc">
+                {getT(
+                  "puttingChallengeCardDesc",
+                  {},
+                  "Putt into the basket and build the longest streak possible as wind speed and direction shift with every make."
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary putting-play-btn"
+              onClick={onOpenPutting}
+            >
+              {getT("playPuttingGameBtn", {}, "Play Putting Challenge")} ›
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* 2. PWA Install Card */}
       <PwaInstallCard t={t} />
