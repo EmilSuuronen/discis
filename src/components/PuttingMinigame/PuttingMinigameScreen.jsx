@@ -181,6 +181,7 @@ export default function PuttingMinigameScreen({
           resetKey={resetKey}
           onPuttResult={handlePuttResult}
           streak={streak}
+          hasMadePutt={totalMakes > 0}
           t={t}
         />
       </div>

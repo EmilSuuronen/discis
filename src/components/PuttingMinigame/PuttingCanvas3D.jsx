@@ -17,6 +17,7 @@ export default function PuttingCanvas3D({
   resetKey = 0,
   onPuttResult,
   streak = 0,
+  hasMadePutt = false,
   t = (k, d) => d || k
 }) {
   const mountRef = useRef(null);
@@ -984,11 +985,11 @@ export default function PuttingCanvas3D({
         </div>
       )}
 
-      {/* Ready Swipe Hint Prompt */}
-      {flightStatus === "ready" && !dragRef.current.isDragging && (
+      {/* Ready Swipe Hint Prompt (Hidden after first successful putt) */}
+      {!hasMadePutt && flightStatus === "ready" && !dragRef.current.isDragging && (
         <div className="putting-swipe-hint">
           <span className="swipe-arrow-anim">↑</span>
-          <span>{t("swipeToPuttHint", "Swipe up to putt • Curve gesture for 3D Hyzer / Anhyzer")}</span>
+          <span>{t("swipeToPuttHint", "Swipe up to putt • Curve gesture for Hyzer / Anhyzer")}</span>
         </div>
       )}
     </div>

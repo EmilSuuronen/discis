@@ -2149,23 +2149,24 @@ body.in-game .game-screen,
     border: 1px solid #dc2626;
 }
 
-/* Swipe Hint */
+/* Swipe Hint - Top Positioned & Non-Obtrusive */
 .putting-swipe-hint {
     position: absolute;
-    bottom: 12px;
+    top: 12px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(0, 0, 0, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 20px;
     padding: 6px 14px;
     color: var(--muted);
     font-size: 0.75rem;
     pointer-events: none;
     white-space: nowrap;
+    z-index: 10;
 }
 
 .swipe-arrow-anim {
