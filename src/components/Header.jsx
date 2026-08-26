@@ -26,7 +26,7 @@ export default function Header({
       <div className="brand-group" onClick={onBrandClick} title="Discis Home">
         <div className="brand-icon-wrapper">
           <img
-            src="icons/icon-192.png"
+            src="/icons/icon-192.png"
             alt="Discis"
             className="brand-icon-img"
             width="34"

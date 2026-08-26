@@ -35,8 +35,10 @@ export const TRANSLATIONS = {
 
     // PWA Install Card
     appAvailableTitle: "Discis Sovellus",
-    appAvailableText: "Asenna Discis puhelimen aloitusnäyttöön offline-käyttöä varten.",
+    appAvailableText: "Asenna Discis puhelimen tai tietokoneen aloitusnäyttöön offline-käyttöä varten.",
     installAppBtn: "Asenna sovellus",
+    pwaInstallIosHint: "Asenna iOS: Paina alareunasta 'Jaa'-kuvaketta ja valitse 'Lisää Koti-valikkoon'.",
+    pwaInstallDesktopHint: "Asenna: Klikkaa selaimen osoitepalkin asennuskuvaketta (⊕) tai selaimen valikosta 'Asenna Discis'.",
 
     // Course Selection Screen
     courseSelectionTitle: "Valitse rata",
@@ -288,8 +290,10 @@ export const TRANSLATIONS = {
 
     // PWA Install Card
     appAvailableTitle: "Discis App Available",
-    appAvailableText: "Install Discis to your home screen for offline scorecard tracking.",
+    appAvailableText: "Install Discis to your home screen or desktop for fast offline scorecard tracking.",
     installAppBtn: "Install App",
+    pwaInstallIosHint: "To install on iOS: Tap the Share button at the bottom of Safari, then choose 'Add to Home Screen'.",
+    pwaInstallDesktopHint: "To install on Desktop: Click the install icon (⊕) in the browser address bar, or choose 'Install Discis' from the browser menu.",
 
     // Course Selection Screen
     courseSelectionTitle: "Select Course",
@@ -541,8 +545,10 @@ export const TRANSLATIONS = {
 
     // PWA Install Card
     appAvailableTitle: "Discis som app",
-    appAvailableText: "Installera Discis på hemskärmen för offline-användning.",
+    appAvailableText: "Installera Discis på hemskärmen eller datorn för offline-användning.",
     installAppBtn: "Installera app",
+    pwaInstallIosHint: "Installera på iOS: Tryck på Dela-ikonen i Safari och välj 'Lägg till på hemskärmen'.",
+    pwaInstallDesktopHint: "Installera: Klicka på installationsikonen (⊕) i webbläsarens adressfält eller välj 'Installera Discis' i menyn.",
 
     // Course Selection Screen
     courseSelectionTitle: "Välj bana",

@@ -8,7 +8,7 @@ import './index.css';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('./service-worker.js')
+      .register('/service-worker.js', { scope: '/' })
       .then((registration) => {
         console.log('Discis ServiceWorker registered successfully:', registration.scope);
       })

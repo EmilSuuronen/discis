@@ -4,7 +4,7 @@ import React from "react";
 export function DiscLogoIcon({ size = 24, className = "" }) {
   return (
     <img
-      src="icons/icon-192.png"
+      src="/icons/icon-192.png"
       alt="Discis"
       width={size}
       height={size}
