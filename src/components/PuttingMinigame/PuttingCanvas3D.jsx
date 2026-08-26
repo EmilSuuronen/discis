@@ -443,19 +443,20 @@ export default function PuttingCanvas3D({
     return group;
   };
 
-  // Helper: Build 3D Wind Floating Wisps (Sparse, Subtle & Wide)
+  // Helper: Build 3D Wind Floating Wisps (Sleek, Streamlined Air Streaks)
   const buildWindStreamers3D = (scene) => {
     const group = new THREE.Group();
-    const count = 14;
+    const count = 16;
 
-    // Soft ribbon geometry: tapered cylinder oriented horizontally
-    const geo = new THREE.CylinderGeometry(0.005, 0.016, 1.6, 6);
-    geo.rotateX(Math.PI / 2); // Align with Z axis
+    // Slender tapered air streak: 2.0m long, sleek
+    const geo = new THREE.CylinderGeometry(0.003, 0.012, 2.0, 6);
+    // Rotate -90deg so leading tip (0.003) points along -Z (into fairway) and tail is at +Z
+    geo.rotateX(-Math.PI / 2);
 
     const mat = new THREE.MeshBasicMaterial({
-      color: 0x93c5fd, // Soft light sky blue
+      color: 0xbae6fd, // Clean sky blue
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.20,
       depthWrite: false
     });
 
@@ -465,9 +466,9 @@ export default function PuttingCanvas3D({
       const mesh = new THREE.Mesh(geo, mat);
       const x = (Math.random() - 0.5) * 11;
       const y = 0.4 + Math.random() * 2.2;
-      const z = 0.8 - Math.random() * 15;
+      const z = 1.0 - Math.random() * 16;
       mesh.position.set(x, y, z);
-      mesh.scale.set(1, 1, 0.75 + Math.random() * 0.5);
+      mesh.scale.set(1, 1, 0.8 + Math.random() * 0.5);
       group.add(mesh);
       wisps.push(mesh);
     }
@@ -491,24 +492,24 @@ export default function PuttingCanvas3D({
     const dirX = Math.sin(rad);
     const dirZ = -Math.cos(rad);
 
-    // Yaw angle to orient the cylinder along the 3D wind trajectory
-    const yawAngle = Math.atan2(dirX, -dirZ);
+    // Yaw angle: rotates baseline forward vector (0, 0, -1) to (dirX, 0, dirZ)
+    const yawAngle = Math.atan2(-dirX, -dirZ);
 
     const speed = Math.max(1.2, curWind.speed || 3.0);
-    const moveX = dirX * speed * 0.65 * dt;
-    const moveZ = dirZ * speed * 0.65 * dt;
+    const moveX = dirX * speed * 0.7 * dt;
+    const moveZ = dirZ * speed * 0.7 * dt;
 
     wisps.forEach((mesh) => {
-      mesh.rotation.y = yawAngle;
+      mesh.rotation.set(0, yawAngle, 0);
       mesh.position.x += moveX;
       mesh.position.z += moveZ;
 
       // Wrap around bounds seamlessly
-      if (mesh.position.x > 6.0) mesh.position.x -= 12.0;
-      else if (mesh.position.x < -6.0) mesh.position.x += 12.0;
+      if (mesh.position.x > 6.5) mesh.position.x -= 13.0;
+      else if (mesh.position.x < -6.5) mesh.position.x += 13.0;
 
-      if (mesh.position.z < -16.0) mesh.position.z += 17.5;
-      else if (mesh.position.z > 1.5) mesh.position.z -= 17.5;
+      if (mesh.position.z < -16.5) mesh.position.z += 18.5;
+      else if (mesh.position.z > 2.0) mesh.position.z -= 18.5;
     });
   };
 
