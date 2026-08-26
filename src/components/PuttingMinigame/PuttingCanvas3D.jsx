@@ -14,6 +14,7 @@ import * as THREE from "three";
 export default function PuttingCanvas3D({
   wind = { speed: 4, angleDeg: 45, x: 2.8, z: 2.8 },
   distanceMeters = 8.0,
+  resetKey = 0,
   onPuttResult,
   streak = 0,
   t = (k, d) => d || k
@@ -54,6 +55,13 @@ export default function PuttingCanvas3D({
   const [flightStatus, setFlightStatus] = useState("ready");
   const [resultBanner, setResultBanner] = useState(null);
 
+  const clearDraglineOverlay = useCallback(() => {
+    const canvas = dragOverlayRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }, []);
+
   // Reset Disc in 3D space
   const resetDiscToTee = useCallback(() => {
     const eng = engineRef.current;
@@ -71,10 +79,18 @@ export default function PuttingCanvas3D({
       eng.discMesh.scale.set(1, 1, 1);
     }
 
+    dragRef.current = {
+      isDragging: false,
+      trail: [],
+      tiltDeg: 0,
+      currentPos: null
+    };
+
+    clearDraglineOverlay();
     setFlightStatus("ready");
     setResultBanner(null);
     setTiltFeedback(0);
-  }, []);
+  }, [clearDraglineOverlay]);
 
   // Update basket distance in 3D space
   useEffect(() => {
@@ -85,6 +101,11 @@ export default function PuttingCanvas3D({
     }
     resetDiscToTee();
   }, [distanceMeters, resetDiscToTee]);
+
+  // Trigger reset whenever resetKey changes
+  useEffect(() => {
+    resetDiscToTee();
+  }, [resetKey, resetDiscToTee]);
 
   // Main Three.js Scene Setup & Render Loop
   useEffect(() => {
@@ -616,6 +637,7 @@ export default function PuttingCanvas3D({
     if (onPuttResult) {
       setTimeout(() => {
         onPuttResult({ success: true, type, message });
+        resetDiscToTee();
       }, 1200);
     }
   };
@@ -782,13 +804,6 @@ export default function PuttingCanvas3D({
     ctx.fill();
 
     ctx.restore();
-  };
-
-  const clearDraglineOverlay = () => {
-    const canvas = dragOverlayRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 
   return (

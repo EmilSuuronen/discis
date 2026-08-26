@@ -69,6 +69,9 @@ export default function PuttingMinigameScreen({
   // Miss summary modal state
   const [missSummary, setMissSummary] = useState(null);
 
+  // Reset trigger key
+  const [resetKey, setResetKey] = useState(0);
+
   const handlePuttResult = useCallback(
     ({ success, type, message }) => {
       setTotalAttempts((a) => a + 1);
@@ -104,6 +107,7 @@ export default function PuttingMinigameScreen({
 
   const handleDismissMiss = () => {
     setMissSummary(null);
+    setResetKey((k) => k + 1);
   };
 
   const accuracyPct =
@@ -174,6 +178,7 @@ export default function PuttingMinigameScreen({
         <PuttingCanvas3D
           wind={wind}
           distanceMeters={distanceMeters}
+          resetKey={resetKey}
           onPuttResult={handlePuttResult}
           streak={streak}
           t={t}

@@ -7,6 +7,7 @@ import React, { useRef, useEffect, useState, useCallback } from "react";
 export default function PuttingCanvas({
   wind = { speed: 4, angleDeg: 45, x: 2.8, z: 2.8 },
   distanceMeters = 8.0,
+  resetKey = 0,
   onPuttResult, // callback ({ success: boolean, type: string, message: string })
   streak = 0,
   t = (k, d) => d || k
@@ -95,6 +96,11 @@ export default function PuttingCanvas({
   useEffect(() => {
     resetDisc();
   }, [distanceMeters, resetDisc]);
+
+  // Trigger reset whenever resetKey changes
+  useEffect(() => {
+    resetDisc();
+  }, [resetKey, resetDisc]);
 
   // Main 60 FPS Canvas Render & Physics Loop
   useEffect(() => {
@@ -520,6 +526,7 @@ export default function PuttingCanvas({
     if (onPuttResult) {
       setTimeout(() => {
         onPuttResult({ success: true, type, message });
+        resetDisc();
       }, 1100);
     }
   };
