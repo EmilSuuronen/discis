@@ -94,6 +94,12 @@ export default function PuttingCanvas3D({
       eng.discMesh.scale.set(1, 1, 1);
     }
 
+    if (eng.chainsMeshes) {
+      eng.chainsMeshes.forEach((cm) => {
+        cm.rotation.set(0, 0, 0);
+      });
+    }
+
     dragRef.current = {
       isDragging: false,
       trail: [],
@@ -300,118 +306,274 @@ export default function PuttingCanvas3D({
     };
   }, []);
 
-  // Helper: Build Simple, Pretty 3D Disc Golf Basket
+  // Helper: Build High-Fidelity 3D Disc Golf Basket with Linked Chains & Physical Hardware Connections
   const buildBasket3D = () => {
     const group = new THREE.Group();
 
     // Materials
     const metalMat = new THREE.MeshStandardMaterial({
-      color: 0x8e9aaf,
-      metalness: 0.8,
-      roughness: 0.3
+      color: 0x94a3b8,
+      metalness: 0.82,
+      roughness: 0.28
     });
 
     const bandMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15, // Disc golf high-vis yellow band
-      roughness: 0.35,
+      color: 0xfacc15, // High-visibility tournament yellow band
+      roughness: 0.32,
       metalness: 0.15
     });
 
     const cageMat = new THREE.MeshStandardMaterial({
       color: 0x64748b,
-      metalness: 0.7,
-      roughness: 0.4
+      metalness: 0.78,
+      roughness: 0.32
     });
 
     const chainMat = new THREE.MeshStandardMaterial({
-      color: 0xd1d5db,
-      metalness: 0.85,
-      roughness: 0.25
+      color: 0xd8dee9, // Galvanized stainless steel chains
+      metalness: 0.88,
+      roughness: 0.22
     });
 
-    // 1. Center Pole
-    const poleGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.45, 16);
+    // 1. Center Pole (Solid structural spine)
+    const poleGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.46, 20);
     const poleMesh = new THREE.Mesh(poleGeo, metalMat);
-    poleMesh.position.y = 0.725;
+    poleMesh.position.y = 0.73;
     poleMesh.castShadow = true;
     group.add(poleMesh);
 
-    // 2. Base Stand
-    const baseGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.03, 24);
-    const baseMesh = new THREE.Mesh(baseGeo, metalMat);
-    baseMesh.position.y = 0.015;
-    baseMesh.receiveShadow = true;
-    group.add(baseMesh);
+    // Pole Top Cap
+    const capGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.03, 16);
+    const capMesh = new THREE.Mesh(capGeo, metalMat);
+    capMesh.position.y = 1.45;
+    group.add(capMesh);
 
-    // 3. Basket Tray / Cage (Target Zone)
-    const trayHeight = 0.22;
-    const trayGeo = new THREE.CylinderGeometry(0.35, 0.26, trayHeight, 24, 1, true);
-    const trayMesh = new THREE.Mesh(trayGeo, cageMat);
-    trayMesh.position.y = 0.73;
-    trayMesh.castShadow = true;
-    group.add(trayMesh);
+    // 2. Base Stand (Weighted Ground Ring & 4 Welded Base Spokes)
+    const baseHubGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.03, 16);
+    const baseHub = new THREE.Mesh(baseHubGeo, metalMat);
+    baseHub.position.y = 0.015;
+    group.add(baseHub);
 
-    // Tray Bottom Grid
-    const trayBottomGeo = new THREE.CircleGeometry(0.26, 24);
-    const trayBottomMesh = new THREE.Mesh(trayBottomGeo, cageMat);
-    trayBottomMesh.rotation.x = -Math.PI / 2;
-    trayBottomMesh.position.y = 0.62;
-    group.add(trayBottomMesh);
+    const baseRingGeo = new THREE.TorusGeometry(0.26, 0.008, 10, 32);
+    const baseRing = new THREE.Mesh(baseRingGeo, metalMat);
+    baseRing.rotation.x = Math.PI / 2;
+    baseRing.position.y = 0.012;
+    baseRing.receiveShadow = true;
+    group.add(baseRing);
 
-    // 4. Top Deflector Yellow Band
-    const bandHeight = 0.11;
-    const bandGeo = new THREE.CylinderGeometry(0.32, 0.32, bandHeight, 24, 1, false);
+    for (let i = 0; i < 4; i++) {
+      const spokeAngle = (i / 4) * Math.PI * 2;
+      const spokeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.26, 8);
+      const spokeMesh = new THREE.Mesh(spokeGeo, metalMat);
+      spokeMesh.position.set(Math.sin(spokeAngle) * 0.13, 0.015, Math.cos(spokeAngle) * 0.13);
+      spokeMesh.rotation.x = Math.PI / 2;
+      spokeMesh.rotation.z = -spokeAngle;
+      group.add(spokeMesh);
+    }
+
+    // 3. Basket Tray / Cage Assembly (Target Zone with Ribs & Gusset Struts)
+    // 3a. Under-Tray Diagonal Support Gusset Struts (Connecting pole at y=0.52 to tray base at y=0.62)
+    for (let i = 0; i < 4; i++) {
+      const strutAngle = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const strutGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.20, 8);
+      const strutMesh = new THREE.Mesh(strutGeo, metalMat);
+      const midR = 0.10;
+      strutMesh.position.set(Math.sin(strutAngle) * midR, 0.57, Math.cos(strutAngle) * midR);
+      strutMesh.lookAt(Math.sin(strutAngle) * 0.20, 0.62, Math.cos(strutAngle) * 0.20);
+      strutMesh.rotateX(Math.PI / 2);
+      group.add(strutMesh);
+    }
+
+    // 3b. Tray Bottom Ring & Bottom Radial Wire Grid
+    const trayBottomRingGeo = new THREE.TorusGeometry(0.26, 0.006, 8, 32);
+    const trayBottomRing = new THREE.Mesh(trayBottomRingGeo, cageMat);
+    trayBottomRing.rotation.x = Math.PI / 2;
+    trayBottomRing.position.y = 0.62;
+    group.add(trayBottomRing);
+
+    for (let i = 0; i < 8; i++) {
+      const rAngle = (i / 8) * Math.PI * 2;
+      const bSpokeGeo = new THREE.CylinderGeometry(0.003, 0.003, 0.24, 6);
+      const bSpoke = new THREE.Mesh(bSpokeGeo, cageMat);
+      bSpoke.position.set(Math.sin(rAngle) * 0.13, 0.62, Math.cos(rAngle) * 0.13);
+      bSpoke.rotation.x = Math.PI / 2;
+      bSpoke.rotation.z = -rAngle;
+      group.add(bSpoke);
+    }
+
+    // 3c. Tray Top Outer Rim Ring & Middle Reinforcement Ring
+    const trayTopRimGeo = new THREE.TorusGeometry(0.35, 0.007, 10, 32);
+    const trayTopRim = new THREE.Mesh(trayTopRimGeo, cageMat);
+    trayTopRim.rotation.x = Math.PI / 2;
+    trayTopRim.position.y = 0.80;
+    group.add(trayTopRim);
+
+    const trayMidRingGeo = new THREE.TorusGeometry(0.31, 0.0045, 8, 32);
+    const trayMidRing = new THREE.Mesh(trayMidRingGeo, cageMat);
+    trayMidRing.rotation.x = Math.PI / 2;
+    trayMidRing.position.y = 0.71;
+    group.add(trayMidRing);
+
+    // 3d. Tray Vertical Cage Wire Ribs (16 connecting ribs from bottom ring to top rim)
+    const ribCount = 16;
+    for (let i = 0; i < ribCount; i++) {
+      const ribAngle = (i / ribCount) * Math.PI * 2;
+      const rBot = 0.26;
+      const rTop = 0.35;
+      const yBot = 0.62;
+      const yTop = 0.80;
+
+      const pB = new THREE.Vector3(Math.sin(ribAngle) * rBot, yBot, Math.cos(ribAngle) * rBot);
+      const pT = new THREE.Vector3(Math.sin(ribAngle) * rTop, yTop, Math.cos(ribAngle) * rTop);
+      const ribLen = pB.distanceTo(pT);
+
+      const ribGeo = new THREE.CylinderGeometry(0.0032, 0.0032, ribLen, 6);
+      const ribMesh = new THREE.Mesh(ribGeo, cageMat);
+      ribMesh.position.copy(pB).lerp(pT, 0.5);
+      ribMesh.lookAt(pT);
+      ribMesh.rotateX(Math.PI / 2);
+      group.add(ribMesh);
+    }
+
+    // 4. Top Deflector Yellow Band & Crown Assembly
+    const bandHeight = 0.10;
+    const bandGeo = new THREE.CylinderGeometry(0.32, 0.32, bandHeight, 32, 1, true);
     const bandMesh = new THREE.Mesh(bandGeo, bandMat);
     bandMesh.position.y = 1.38;
     bandMesh.castShadow = true;
     group.add(bandMesh);
 
-    // Top Cap
-    const topCapGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.02, 24);
-    const topCapMesh = new THREE.Mesh(topCapGeo, bandMat);
-    topCapMesh.position.y = 1.435;
-    group.add(topCapMesh);
+    // Top Crown Rim Rings
+    const bandTopRingGeo = new THREE.TorusGeometry(0.32, 0.006, 8, 32);
+    const bandTopRing = new THREE.Mesh(bandTopRingGeo, bandMat);
+    bandTopRing.rotation.x = Math.PI / 2;
+    bandTopRing.position.y = 1.43;
+    group.add(bandTopRing);
 
-    // 5. Hanging Chains (Outer and Inner Rings)
-    const chainHeight = 0.48;
-    const outerChainsCount = 12;
-    const innerChainsCount = 6;
+    const bandBotRingGeo = new THREE.TorusGeometry(0.32, 0.006, 8, 32);
+    const bandBotRing = new THREE.Mesh(bandBotRingGeo, bandMat);
+    bandBotRing.rotation.x = Math.PI / 2;
+    bandBotRing.position.y = 1.33;
+    group.add(bandBotRing);
 
-    // Outer Chain Ring
-    for (let i = 0; i < outerChainsCount; i++) {
-      const angle = (i / outerChainsCount) * Math.PI * 2;
-      const rTop = 0.26;
-      const rBottom = 0.12;
-
-      const chainGeo = new THREE.CylinderGeometry(0.007, 0.007, chainHeight, 6);
-      const chainMesh = new THREE.Mesh(chainGeo, chainMat);
-      chainMesh.name = "chainLink";
-      chainMesh.castShadow = true;
-
-      // Position slanted inwards towards bottom
-      const xTop = Math.sin(angle) * rTop;
-      const zTop = Math.cos(angle) * rTop;
-      const xBottom = Math.sin(angle) * rBottom;
-      const zBottom = Math.cos(angle) * rBottom;
-
-      chainMesh.position.set((xTop + xBottom) / 2, 1.08, (zTop + zBottom) / 2);
-      chainMesh.lookAt(xBottom, 0.84, zBottom);
-      chainMesh.rotateX(Math.PI / 2);
-      group.add(chainMesh);
+    // 5. Chain Connection Hardware (Spokes, Hanging Rings & Bottom Collector Collar)
+    // 5a. Top Structural Spokes (Connecting Pole to Top Chain Rings and Deflector Band)
+    const topSpokeCount = 8;
+    for (let i = 0; i < topSpokeCount; i++) {
+      const sAngle = (i / topSpokeCount) * Math.PI * 2;
+      const sGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.31, 6);
+      const sMesh = new THREE.Mesh(sGeo, metalMat);
+      sMesh.position.set(Math.sin(sAngle) * 0.155, 1.33, Math.cos(sAngle) * 0.155);
+      sMesh.rotation.x = Math.PI / 2;
+      sMesh.rotation.z = -sAngle;
+      group.add(sMesh);
     }
 
-    // Inner Chain Ring
-    for (let i = 0; i < innerChainsCount; i++) {
-      const angle = (i / innerChainsCount) * Math.PI * 2;
-      const r = 0.14;
+    // 5b. Top Chain Support Rings (Anchoring top of outer and inner chain tiers)
+    const topOuterRingGeo = new THREE.TorusGeometry(0.26, 0.004, 8, 32);
+    const topOuterRing = new THREE.Mesh(topOuterRingGeo, metalMat);
+    topOuterRing.rotation.x = Math.PI / 2;
+    topOuterRing.position.y = 1.33;
+    group.add(topOuterRing);
 
-      const chainGeo = new THREE.CylinderGeometry(0.006, 0.006, chainHeight * 0.9, 6);
-      const chainMesh = new THREE.Mesh(chainGeo, chainMat);
-      chainMesh.name = "chainLink";
-      chainMesh.castShadow = true;
+    const topInnerRingGeo = new THREE.TorusGeometry(0.14, 0.0035, 8, 24);
+    const topInnerRing = new THREE.Mesh(topInnerRingGeo, metalMat);
+    topInnerRing.rotation.x = Math.PI / 2;
+    topInnerRing.position.y = 1.33;
+    group.add(topInnerRing);
 
-      chainMesh.position.set(Math.sin(angle) * r, 1.09, Math.cos(angle) * r);
-      group.add(chainMesh);
+    // 5c. Bottom Chain Collector Assembly (Collar, Collector Rings & Spokes on Pole)
+    const collarGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.05, 16);
+    const collarMesh = new THREE.Mesh(collarGeo, metalMat);
+    collarMesh.position.y = 0.84;
+    group.add(collarMesh);
+
+    const botOuterRingGeo = new THREE.TorusGeometry(0.12, 0.0038, 8, 24);
+    const botOuterRing = new THREE.Mesh(botOuterRingGeo, metalMat);
+    botOuterRing.rotation.x = Math.PI / 2;
+    botOuterRing.position.y = 0.84;
+    group.add(botOuterRing);
+
+    const botInnerRingGeo = new THREE.TorusGeometry(0.065, 0.0032, 8, 16);
+    const botInnerRing = new THREE.Mesh(botInnerRingGeo, metalMat);
+    botInnerRing.rotation.x = Math.PI / 2;
+    botInnerRing.position.y = 0.86;
+    group.add(botInnerRing);
+
+    for (let i = 0; i < 4; i++) {
+      const cAngle = (i / 4) * Math.PI * 2;
+      const cSpokeGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.11, 6);
+      const cSpoke = new THREE.Mesh(cSpokeGeo, metalMat);
+      cSpoke.position.set(Math.sin(cAngle) * 0.06, 0.84, Math.cos(cAngle) * 0.06);
+      cSpoke.rotation.x = Math.PI / 2;
+      cSpoke.rotation.z = -cAngle;
+      group.add(cSpoke);
+    }
+
+    // 6. Linked Chain Strands (Interlocking Torus Links & Natural Catenary Drape)
+    const linkGeo = new THREE.TorusGeometry(0.013, 0.0035, 6, 12);
+    const createChainStrand = (angle, rTop, yTop, rBot, yBot, numLinks, isInner = false) => {
+      const strandGroup = new THREE.Group();
+      strandGroup.name = "chainLink";
+
+      const xTop = Math.sin(angle) * rTop;
+      const zTop = Math.cos(angle) * rTop;
+      strandGroup.position.set(xTop, yTop, zTop);
+
+      for (let k = 0; k < numLinks; k++) {
+        const t = k / (numLinks - 1);
+        const sag = Math.sin(t * Math.PI) * (isInner ? 0.008 : 0.014);
+
+        const curY = yTop - t * (yTop - yBot);
+        const curR = rTop - t * (rTop - rBot) - sag;
+        const curX = Math.sin(angle) * curR;
+        const curZ = Math.cos(angle) * curR;
+
+        const tNext = Math.min(1.0, (k + 0.5) / (numLinks - 1));
+        const nextSag = Math.sin(tNext * Math.PI) * (isInner ? 0.008 : 0.014);
+        const nextY = yTop - tNext * (yTop - yBot);
+        const nextR = rTop - tNext * (rTop - rBot) - nextSag;
+        const nextX = Math.sin(angle) * nextR;
+        const nextZ = Math.cos(angle) * nextR;
+
+        const localPos = new THREE.Vector3(curX - xTop, curY - yTop, curZ - zTop);
+        const localNext = new THREE.Vector3(nextX - xTop, nextY - yTop, nextZ - zTop);
+        const dir = localNext.clone().sub(localPos).normalize();
+
+        const linkMesh = new THREE.Mesh(linkGeo, chainMat);
+        linkMesh.position.copy(localPos);
+
+        if (dir.lengthSq() > 0.001) {
+          linkMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        }
+
+        // Alternating 90° interlocking links
+        if (k % 2 === 1) {
+          linkMesh.rotateY(Math.PI / 2);
+        }
+
+        linkMesh.scale.set(0.72, 1.35, 0.72);
+        linkMesh.castShadow = true;
+        strandGroup.add(linkMesh);
+      }
+
+      return strandGroup;
+    };
+
+    // 6a. Outer Tier Chains (12 interlocking strands)
+    const outerCount = 12;
+    for (let i = 0; i < outerCount; i++) {
+      const angle = (i / outerCount) * Math.PI * 2;
+      const strand = createChainStrand(angle, 0.26, 1.33, 0.12, 0.84, 11, false);
+      group.add(strand);
+    }
+
+    // 6b. Inner Tier Chains (8 interlocking strands)
+    const innerCount = 8;
+    for (let i = 0; i < innerCount; i++) {
+      const angle = (i / innerCount) * Math.PI * 2 + Math.PI / innerCount;
+      const strand = createChainStrand(angle, 0.14, 1.33, 0.065, 0.86, 10, true);
+      group.add(strand);
     }
 
     return group;
@@ -616,10 +778,19 @@ export default function PuttingCanvas3D({
 
     // Animate Chain vibration upon hit
     if (eng.chainShakeTime > 0) {
-      eng.chainShakeTime -= dt * 2.5;
-      const shake = Math.sin(eng.chainShakeTime * 28) * (eng.chainShakeTime * 0.04);
+      eng.chainShakeTime -= dt * 2.2;
+      const decay = Math.max(0, eng.chainShakeTime);
+      const shakeAngle = Math.sin(decay * 26) * (decay * 0.16);
       eng.chainsMeshes.forEach((cm, i) => {
-        cm.position.x += (i % 2 === 0 ? shake : -shake) * 0.2;
+        const phase = i * 0.5;
+        cm.rotation.z = Math.sin(decay * 24 + phase) * shakeAngle;
+        cm.rotation.x = Math.cos(decay * 20 + phase) * (shakeAngle * 0.6);
+      });
+    } else if (eng.chainsMeshes) {
+      eng.chainsMeshes.forEach((cm) => {
+        if (cm.rotation.x !== 0 || cm.rotation.z !== 0) {
+          cm.rotation.set(0, 0, 0);
+        }
       });
     }
 
