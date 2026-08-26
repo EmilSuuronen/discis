@@ -480,33 +480,54 @@ export default function PuttingCanvas3D({
     return texture;
   };
 
-  // Helper: Build 3D Putter Disc with Realistic Bevel Profile
+  // Helper: Build 3D Putter Disc with Realistic Rounded Bevel Profile & Flatter Aerodynamic Body
   const buildDisc3D = () => {
     const group = new THREE.Group();
 
-    // Putter Cylinder Geometry (with top & bottom caps and side rim)
-    const discGeo = new THREE.CylinderGeometry(0.125, 0.128, 0.021, 48);
+    // 1. Cross-section profile for authentic rounded putter disc (revolved 360°)
+    const points = [
+      new THREE.Vector2(0.000, 0.0065),  // center dome top
+      new THREE.Vector2(0.040, 0.0062),  // dome plate
+      new THREE.Vector2(0.080, 0.0055),  // mid flight plate
+      new THREE.Vector2(0.105, 0.0044),  // outer flight plate
+      new THREE.Vector2(0.118, 0.0030),  // shoulder curve start
+      new THREE.Vector2(0.126, 0.0016),  // upper rounded nose
+      new THREE.Vector2(0.129, 0.0000),  // apex of rounded rim nose (smooth round edge)
+      new THREE.Vector2(0.126, -0.0018), // lower rounded nose
+      new THREE.Vector2(0.120, -0.0032), // bottom bead curve
+      new THREE.Vector2(0.112, -0.0036), // bead bottom
+      new THREE.Vector2(0.106, -0.0020), // inner rim corner
+      new THREE.Vector2(0.104, 0.0022),  // under-flight-plate edge
+      new THREE.Vector2(0.075, 0.0030),  // under plate
+      new THREE.Vector2(0.035, 0.0034),
+      new THREE.Vector2(0.000, 0.0036)   // center under dome
+    ];
+
+    const discGeo = new THREE.LatheGeometry(points, 64);
+
+    // Planar top-down UV projection for crisp disc texture and foil stamp mapping
+    const pos = discGeo.attributes.position;
+    const uv = discGeo.attributes.uv;
+    const maxRadius = 0.130;
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const u = x / (2 * maxRadius) + 0.5;
+      const v = z / (2 * maxRadius) + 0.5;
+      uv.setXY(i, u, v);
+    }
+    uv.needsUpdate = true;
+    discGeo.computeVertexNormals();
+
     const texture = createDiscTexture();
-
-    const rimMat = new THREE.MeshStandardMaterial({
-      color: 0xdd5000,
-      roughness: 0.38,
-      metalness: 0.12
-    });
-
-    const topMat = new THREE.MeshStandardMaterial({
+    const discMat = new THREE.MeshStandardMaterial({
       map: texture,
       roughness: 0.32,
-      metalness: 0.15
+      metalness: 0.14
     });
 
-    const bottomMat = new THREE.MeshStandardMaterial({
-      color: 0xd04800,
-      roughness: 0.45,
-      metalness: 0.1
-    });
-
-    const discMesh = new THREE.Mesh(discGeo, [rimMat, topMat, bottomMat]);
+    const discMesh = new THREE.Mesh(discGeo, discMat);
     discMesh.castShadow = true;
     discMesh.receiveShadow = true;
     group.add(discMesh);
