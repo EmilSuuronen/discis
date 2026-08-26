@@ -793,31 +793,66 @@ export default function PuttingCanvas3D({
     return treeGroup;
   };
 
-  // Helper: Create Deciduous Tree (Meadow)
-  const createDeciduousTree = (scale = 1.0, trunkCol = 0x3d2817, leaf1 = 0x52b788, leaf2 = 0x74c69d) => {
+  // Helper: Create Deciduous Tree (Meadow) - Lush broadleaf tree with sturdy branching boughs and layered foliage clouds
+  const createDeciduousTree = (scale = 1.0, trunkCol = 0x3d2817, leaf1 = 0x2d6a4f, leaf2 = 0x52b788) => {
     const treeGroup = new THREE.Group();
-    const trunkMat = new THREE.MeshStandardMaterial({ color: trunkCol, roughness: 0.9 });
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: leaf1, roughness: 0.8 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: leaf2, roughness: 0.8 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: trunkCol, roughness: 0.92 });
+    const leafDeepMat = new THREE.MeshStandardMaterial({ color: leaf1, roughness: 0.82 });
+    const leafMidMat = new THREE.MeshStandardMaterial({ color: leaf2, roughness: 0.78 });
+    const leafHighMat = new THREE.MeshStandardMaterial({ color: 0x74c69d, roughness: 0.74 });
 
-    const trunkH = 1.2 * scale;
-    const trunkGeo = new THREE.CylinderGeometry(0.08 * scale, 0.14 * scale, trunkH, 8);
+    const trunkH = 1.25 * scale;
+    const baseGeo = new THREE.CylinderGeometry(0.10 * scale, 0.18 * scale, 0.4 * scale, 8);
+    const baseMesh = new THREE.Mesh(baseGeo, trunkMat);
+    baseMesh.position.y = 0.2 * scale;
+    baseMesh.castShadow = true;
+    treeGroup.add(baseMesh);
+
+    const trunkGeo = new THREE.CylinderGeometry(0.08 * scale, 0.12 * scale, trunkH, 8);
     const trunkMesh = new THREE.Mesh(trunkGeo, trunkMat);
-    trunkMesh.position.y = trunkH / 2;
+    trunkMesh.position.y = trunkH / 2 + 0.15 * scale;
     trunkMesh.castShadow = true;
     treeGroup.add(trunkMesh);
 
-    const clouds = [
-      { r: 0.55 * scale, x: 0, y: trunkH + 0.35 * scale, z: 0, mat: leafMat1 },
-      { r: 0.45 * scale, x: -0.28 * scale, y: trunkH + 0.15 * scale, z: 0.15 * scale, mat: leafMat1 },
-      { r: 0.48 * scale, x: 0.28 * scale, y: trunkH + 0.20 * scale, z: -0.15 * scale, mat: leafMat2 },
-      { r: 0.38 * scale, x: 0, y: trunkH + 0.70 * scale, z: 0, mat: leafMat2 }
+    // Forking limbs
+    const limbAGeo = new THREE.CylinderGeometry(0.045 * scale, 0.07 * scale, 0.65 * scale, 6);
+    const limbAMesh = new THREE.Mesh(limbAGeo, trunkMat);
+    limbAMesh.position.set(-0.22 * scale, trunkH * 0.85, 0.12 * scale);
+    limbAMesh.rotation.set(0.35, 0.2, 0.65);
+    limbAMesh.castShadow = true;
+    treeGroup.add(limbAMesh);
+
+    const limbBGeo = new THREE.CylinderGeometry(0.045 * scale, 0.07 * scale, 0.65 * scale, 6);
+    const limbBMesh = new THREE.Mesh(limbBGeo, trunkMat);
+    limbBMesh.position.set(0.24 * scale, trunkH * 0.88, -0.10 * scale);
+    limbBMesh.rotation.set(-0.3, -0.2, -0.60);
+    limbBMesh.castShadow = true;
+    treeGroup.add(limbBMesh);
+
+    // Layered, organic foliage canopy
+    const leafClusters = [
+      // Base / underside shadows
+      { rx: 0.65, ry: 0.45, rz: 0.62, x: 0, y: trunkH * 0.90, z: 0, mat: leafDeepMat },
+      { rx: 0.58, ry: 0.42, rz: 0.54, x: -0.45, y: trunkH * 0.98, z: 0.22, mat: leafDeepMat },
+      { rx: 0.60, ry: 0.42, rz: 0.56, x: 0.48, y: trunkH * 1.02, z: -0.20, mat: leafDeepMat },
+
+      // Mid lush body
+      { rx: 0.72, ry: 0.52, rz: 0.68, x: 0.05, y: trunkH * 1.15, z: 0.02, mat: leafMidMat },
+      { rx: 0.55, ry: 0.44, rz: 0.52, x: -0.38, y: trunkH * 1.22, z: 0.18, mat: leafMidMat },
+      { rx: 0.56, ry: 0.44, rz: 0.54, x: 0.40, y: trunkH * 1.25, z: -0.15, mat: leafMidMat },
+      { rx: 0.48, ry: 0.40, rz: 0.48, x: 0.02, y: trunkH * 1.20, z: 0.38, mat: leafMidMat },
+
+      // Upper crown & sunlight highlights
+      { rx: 0.60, ry: 0.46, rz: 0.58, x: 0.02, y: trunkH * 1.42, z: 0.00, mat: leafHighMat },
+      { rx: 0.42, ry: 0.34, rz: 0.40, x: 0.04, y: trunkH * 1.62, z: -0.02, mat: leafHighMat }
     ];
 
-    clouds.forEach(({ r, x, y, z, mat }) => {
-      const geo = new THREE.IcosahedronGeometry(r, 1);
+    leafClusters.forEach(({ rx, ry, rz, x, y, z, mat }) => {
+      const geo = new THREE.DodecahedronGeometry(1.0, 1);
+      geo.scale(rx * scale, ry * scale, rz * scale);
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x, y, z);
+      mesh.position.set(x * scale, y, z * scale);
+      mesh.rotation.set(Math.random() * 0.5, Math.random() * Math.PI, Math.random() * 0.5);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       treeGroup.add(mesh);
@@ -826,33 +861,108 @@ export default function PuttingCanvas3D({
     return treeGroup;
   };
 
-  // Helper: Create Japanese Sakura Tree (Sakura Garden)
+  // Helper: Create Japanese Sakura Tree (Sakura Garden) - Beautiful organic cherry blossom with sculpted canopy clouds & gnarled dark branches
   const createSakuraTree = (scale = 1.0) => {
     const treeGroup = new THREE.Group();
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2723, roughness: 0.92 });
-    const blossomMat1 = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.75 });
-    const blossomMat2 = new THREE.MeshStandardMaterial({ color: 0xffa5ba, roughness: 0.75 });
-    const blossomMat3 = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.7 });
+
+    // Dark cherry wood bark
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0x2e1814, roughness: 0.92 });
+    const subBarkMat = new THREE.MeshStandardMaterial({ color: 0x3d231d, roughness: 0.9 });
+
+    // Multi-tone lush cherry blossom palette (deep shadow, vibrant petal, soft bloom, sunlit highlight)
+    const bloomDeep = new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.72 });
+    const bloomMid = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.68 });
+    const bloomSoft = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.62 });
+    const bloomLight = new THREE.MeshStandardMaterial({ color: 0xffe4e6, roughness: 0.58 });
+
+    // 1. Root flare and leaning main trunk
+    const baseGeo = new THREE.CylinderGeometry(0.12 * scale, 0.22 * scale, 0.45 * scale, 8);
+    const baseMesh = new THREE.Mesh(baseGeo, barkMat);
+    baseMesh.position.y = 0.22 * scale;
+    baseMesh.castShadow = true;
+    treeGroup.add(baseMesh);
 
     const trunkH = 1.35 * scale;
-    const trunkGeo = new THREE.CylinderGeometry(0.09 * scale, 0.16 * scale, trunkH, 8);
-    const trunkMesh = new THREE.Mesh(trunkGeo, trunkMat);
-    trunkMesh.position.y = trunkH / 2;
-    trunkMesh.rotation.z = 0.08;
+    const trunkGeo = new THREE.CylinderGeometry(0.09 * scale, 0.13 * scale, trunkH, 8);
+    const trunkMesh = new THREE.Mesh(trunkGeo, barkMat);
+    trunkMesh.position.set(0.06 * scale, trunkH / 2 + 0.25 * scale, 0.04 * scale);
+    trunkMesh.rotation.z = 0.10;
+    trunkMesh.rotation.x = -0.06;
     trunkMesh.castShadow = true;
     treeGroup.add(trunkMesh);
 
-    const puffs = [
-      { r: 0.65 * scale, x: 0.1 * scale, y: trunkH + 0.35 * scale, z: 0, mat: blossomMat1 },
-      { r: 0.55 * scale, x: -0.35 * scale, y: trunkH + 0.15 * scale, z: 0.2 * scale, mat: blossomMat2 },
-      { r: 0.58 * scale, x: 0.38 * scale, y: trunkH + 0.20 * scale, z: -0.2 * scale, mat: blossomMat2 },
-      { r: 0.45 * scale, x: 0, y: trunkH + 0.75 * scale, z: 0, mat: blossomMat3 }
+    // 2. Main arching boughs
+    // Branch A (Left / Forward arch)
+    const branchAGeo = new THREE.CylinderGeometry(0.05 * scale, 0.085 * scale, 0.85 * scale, 7);
+    const branchAMesh = new THREE.Mesh(branchAGeo, subBarkMat);
+    branchAMesh.position.set(-0.28 * scale, trunkH * 0.82, 0.20 * scale);
+    branchAMesh.rotation.set(0.4, 0.2, 0.75);
+    branchAMesh.castShadow = true;
+    treeGroup.add(branchAMesh);
+
+    // Sub-branch A2
+    const subA2Geo = new THREE.CylinderGeometry(0.03 * scale, 0.05 * scale, 0.55 * scale, 6);
+    const subA2Mesh = new THREE.Mesh(subA2Geo, subBarkMat);
+    subA2Mesh.position.set(-0.62 * scale, trunkH * 0.95, 0.35 * scale);
+    subA2Mesh.rotation.set(0.2, 0.5, 0.95);
+    subA2Mesh.castShadow = true;
+    treeGroup.add(subA2Mesh);
+
+    // Branch B (Right / Back arch)
+    const branchBGeo = new THREE.CylinderGeometry(0.05 * scale, 0.08 * scale, 0.90 * scale, 7);
+    const branchBMesh = new THREE.Mesh(branchBGeo, subBarkMat);
+    branchBMesh.position.set(0.35 * scale, trunkH * 0.88, -0.22 * scale);
+    branchBMesh.rotation.set(-0.35, -0.3, -0.72);
+    branchBMesh.castShadow = true;
+    treeGroup.add(branchBMesh);
+
+    // Sub-branch B2
+    const subB2Geo = new THREE.CylinderGeometry(0.03 * scale, 0.05 * scale, 0.50 * scale, 6);
+    const subB2Mesh = new THREE.Mesh(subB2Geo, subBarkMat);
+    subB2Mesh.position.set(0.72 * scale, trunkH * 1.02, -0.36 * scale);
+    subB2Mesh.rotation.set(-0.1, -0.6, -0.92);
+    subB2Mesh.castShadow = true;
+    treeGroup.add(subB2Mesh);
+
+    // Branch C (Crown top)
+    const branchCGeo = new THREE.CylinderGeometry(0.045 * scale, 0.075 * scale, 0.70 * scale, 7);
+    const branchCMesh = new THREE.Mesh(branchCGeo, subBarkMat);
+    branchCMesh.position.set(0.08 * scale, trunkH + 0.30 * scale, 0.02 * scale);
+    branchCMesh.rotation.set(0.12, 0.15, -0.15);
+    branchCMesh.castShadow = true;
+    treeGroup.add(branchCMesh);
+
+    // 3. Volumetric, layered cherry blossom cloud clusters (wide, flattened, soft cloud silhouettes)
+    const blossomPuffs = [
+      // Left/Front bough cloud canopy
+      { rx: 0.62, ry: 0.38, rz: 0.58, x: -0.85, y: trunkH * 0.95, z: 0.45, mat: bloomDeep },
+      { rx: 0.72, ry: 0.46, rz: 0.68, x: -0.75, y: trunkH * 1.08, z: 0.40, mat: bloomMid },
+      { rx: 0.52, ry: 0.34, rz: 0.48, x: -0.65, y: trunkH * 1.25, z: 0.32, mat: bloomSoft },
+      { rx: 0.38, ry: 0.28, rz: 0.36, x: -1.02, y: trunkH * 0.82, z: 0.50, mat: bloomMid }, // weeping droop
+
+      // Right/Back bough cloud canopy
+      { rx: 0.65, ry: 0.40, rz: 0.62, x: 0.90, y: trunkH * 1.00, z: -0.42, mat: bloomDeep },
+      { rx: 0.76, ry: 0.48, rz: 0.70, x: 0.82, y: trunkH * 1.15, z: -0.38, mat: bloomMid },
+      { rx: 0.56, ry: 0.36, rz: 0.52, x: 0.70, y: trunkH * 1.30, z: -0.28, mat: bloomSoft },
+      { rx: 0.40, ry: 0.30, rz: 0.38, x: 1.10, y: trunkH * 0.90, z: -0.48, mat: bloomMid }, // weeping droop
+
+      // Center & upper crowning canopy
+      { rx: 0.75, ry: 0.48, rz: 0.72, x: 0.05, y: trunkH * 1.22, z: 0.05, mat: bloomDeep },
+      { rx: 0.85, ry: 0.54, rz: 0.80, x: 0.08, y: trunkH * 1.38, z: 0.00, mat: bloomMid },
+      { rx: 0.68, ry: 0.44, rz: 0.64, x: 0.12, y: trunkH * 1.55, z: -0.04, mat: bloomSoft },
+      { rx: 0.48, ry: 0.32, rz: 0.44, x: 0.15, y: trunkH * 1.70, z: -0.02, mat: bloomLight },
+
+      // Connecting bridge puffs for lush continuous canopy
+      { rx: 0.50, ry: 0.36, rz: 0.48, x: -0.32, y: trunkH * 1.32, z: 0.15, mat: bloomSoft },
+      { rx: 0.52, ry: 0.36, rz: 0.50, x: 0.42, y: trunkH * 1.36, z: -0.15, mat: bloomSoft }
     ];
 
-    puffs.forEach(({ r, x, y, z, mat }) => {
-      const geo = new THREE.IcosahedronGeometry(r, 2);
+    blossomPuffs.forEach(({ rx, ry, rz, x, y, z, mat }) => {
+      const geo = new THREE.DodecahedronGeometry(1.0, 1);
+      geo.scale(rx * scale, ry * scale, rz * scale);
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x, y, z);
+      mesh.position.set(x * scale, y, z * scale);
+      mesh.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       treeGroup.add(mesh);
@@ -861,84 +971,234 @@ export default function PuttingCanvas3D({
     return treeGroup;
   };
 
-  // Helper: Create Desert Palm Tree
+  // Helper: Create Desert Palm Tree - Curved segmented trunk, coconut crown, and arching drooping palm fronds
   const createPalmTree = (scale = 1.0) => {
     const palmGroup = new THREE.Group();
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.88 });
-    const frondMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 });
+    const trunkMat1 = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+    const trunkMat2 = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.88 });
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 });
+    const coconutMat = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.85 });
+    const frondMatDeep = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75, side: THREE.DoubleSide });
+    const frondMatMid = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.72, side: THREE.DoubleSide });
 
-    const trunkH = 2.2 * scale;
-    const trunkGeo = new THREE.CylinderGeometry(0.07 * scale, 0.13 * scale, trunkH, 8);
-    const trunkMesh = new THREE.Mesh(trunkGeo, trunkMat);
-    trunkMesh.position.set(0.12 * scale, trunkH / 2, 0);
-    trunkMesh.rotation.z = 0.08;
-    trunkMesh.castShadow = true;
-    palmGroup.add(trunkMesh);
+    // Curved segmented trunk (5 connecting curved sections)
+    const segments = 5;
+    const segH = (2.3 * scale) / segments;
+    let currX = 0;
+    let currY = 0;
+    let currZ = 0;
+    let curveAngle = 0.06;
 
-    const frondCount = 6;
+    for (let s = 0; s < segments; s++) {
+      const topR = (0.13 - s * 0.015) * scale;
+      const botR = (0.15 - s * 0.015) * scale;
+      const segGeo = new THREE.CylinderGeometry(topR, botR, segH, 8);
+      const segMesh = new THREE.Mesh(segGeo, s % 2 === 0 ? trunkMat1 : trunkMat2);
+      segMesh.position.set(currX, currY + segH / 2, currZ);
+      segMesh.rotation.z = curveAngle * (s + 1);
+      segMesh.castShadow = true;
+      palmGroup.add(segMesh);
+
+      currX += Math.sin(curveAngle * (s + 1)) * segH;
+      currY += Math.cos(curveAngle * (s + 1)) * segH;
+    }
+
+    // Top crown bulb
+    const crownGeo = new THREE.DodecahedronGeometry(0.20 * scale, 0);
+    const crownMesh = new THREE.Mesh(crownGeo, crownMat);
+    crownMesh.position.set(currX, currY, currZ);
+    crownMesh.castShadow = true;
+    palmGroup.add(crownMesh);
+
+    // Hanging coconut cluster
+    for (let c = 0; c < 3; c++) {
+      const cAngle = (c / 3) * Math.PI * 2;
+      const nutGeo = new THREE.SphereGeometry(0.08 * scale, 6, 6);
+      const nutMesh = new THREE.Mesh(nutGeo, coconutMat);
+      nutMesh.position.set(
+        currX + Math.sin(cAngle) * 0.14 * scale,
+        currY - 0.08 * scale,
+        currZ + Math.cos(cAngle) * 0.14 * scale
+      );
+      nutMesh.castShadow = true;
+      palmGroup.add(nutMesh);
+    }
+
+    // Arching, drooping palm fronds (8 radial fronds with layered curvature)
+    const frondCount = 8;
     for (let i = 0; i < frondCount; i++) {
       const angle = (i / frondCount) * Math.PI * 2;
-      const frondGeo = new THREE.CylinderGeometry(0.015 * scale, 0.08 * scale, 1.1 * scale, 5);
-      frondGeo.scale(1, 0.2, 1);
-      const frondMesh = new THREE.Mesh(frondGeo, frondMat);
-      frondMesh.position.set(
-        0.24 * scale + Math.sin(angle) * 0.45 * scale,
-        trunkH + 0.05 * scale,
-        Math.cos(angle) * 0.45 * scale
-      );
-      frondMesh.rotation.x = Math.PI / 2.8;
-      frondMesh.rotation.y = -angle;
-      frondMesh.castShadow = true;
-      palmGroup.add(frondMesh);
+      const frondGroup = new THREE.Group();
+      frondGroup.position.set(currX, currY, currZ);
+      frondGroup.rotation.y = angle;
+
+      // Frond spine & curved blade
+      const spineGeo = new THREE.CylinderGeometry(0.015 * scale, 0.035 * scale, 1.35 * scale, 5);
+      const spineMesh = new THREE.Mesh(spineGeo, frondMatDeep);
+      spineMesh.position.set(0.45 * scale, 0.10 * scale, 0);
+      spineMesh.rotation.z = -Math.PI / 3.2;
+      spineMesh.castShadow = true;
+      frondGroup.add(spineMesh);
+
+      // Frond feather blade (curved flattened leaf geometry)
+      const bladeGeo = new THREE.ConeGeometry(0.28 * scale, 1.25 * scale, 5);
+      bladeGeo.scale(1, 0.15, 0.6);
+      const bladeMesh = new THREE.Mesh(bladeGeo, i % 2 === 0 ? frondMatDeep : frondMatMid);
+      bladeMesh.position.set(0.55 * scale, 0.08 * scale, 0);
+      bladeMesh.rotation.z = -Math.PI / 3.2;
+      bladeMesh.castShadow = true;
+      frondGroup.add(bladeMesh);
+
+      palmGroup.add(frondGroup);
     }
 
     return palmGroup;
   };
 
-  // Helper: Create Saguaro Cactus (Desert)
+  // Helper: Create Saguaro Cactus (Desert) - Ribbed cactus stem with rounded caps & curving side arms
   const createCactus = (scale = 1.0) => {
     const cactusGroup = new THREE.Group();
-    const cactusMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85 });
+    const cactusMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+    const cactusTipMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
 
-    const trunkH = 1.4 * scale;
-    const mainGeo = new THREE.CylinderGeometry(0.11 * scale, 0.12 * scale, trunkH, 10);
+    const trunkH = 1.45 * scale;
+    const mainGeo = new THREE.CylinderGeometry(0.12 * scale, 0.13 * scale, trunkH, 10);
     const mainMesh = new THREE.Mesh(mainGeo, cactusMat);
     mainMesh.position.y = trunkH / 2;
     mainMesh.castShadow = true;
     cactusGroup.add(mainMesh);
 
-    const armGeoH = new THREE.CylinderGeometry(0.07 * scale, 0.07 * scale, 0.35 * scale, 8);
-    const armHMesh = new THREE.Mesh(armGeoH, cactusMat);
-    armHMesh.position.set(-0.22 * scale, trunkH * 0.55, 0);
-    armHMesh.rotation.z = Math.PI / 2;
-    cactusGroup.add(armHMesh);
+    // Rounded top dome
+    const capGeo = new THREE.SphereGeometry(0.12 * scale, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const capMesh = new THREE.Mesh(capGeo, cactusTipMat);
+    capMesh.position.y = trunkH;
+    capMesh.castShadow = true;
+    cactusGroup.add(capMesh);
 
-    const armGeoV = new THREE.CylinderGeometry(0.07 * scale, 0.07 * scale, 0.45 * scale, 8);
-    const armVMesh = new THREE.Mesh(armGeoV, cactusMat);
-    armVMesh.position.set(-0.35 * scale, trunkH * 0.55 + 0.20 * scale, 0);
-    cactusGroup.add(armVMesh);
+    // Left Arm (lower)
+    const armLHoriz = new THREE.CylinderGeometry(0.075 * scale, 0.075 * scale, 0.32 * scale, 8);
+    const armLHorizMesh = new THREE.Mesh(armLHoriz, cactusMat);
+    armLHorizMesh.position.set(-0.22 * scale, trunkH * 0.48, 0);
+    armLHorizMesh.rotation.z = Math.PI / 2;
+    armLHorizMesh.castShadow = true;
+    cactusGroup.add(armLHorizMesh);
+
+    const armLElbow = new THREE.SphereGeometry(0.075 * scale, 8, 8);
+    const armLElbowMesh = new THREE.Mesh(armLElbow, cactusMat);
+    armLElbowMesh.position.set(-0.38 * scale, trunkH * 0.48, 0);
+    cactusGroup.add(armLElbowMesh);
+
+    const armLVert = new THREE.CylinderGeometry(0.075 * scale, 0.075 * scale, 0.45 * scale, 8);
+    const armLVertMesh = new THREE.Mesh(armLVert, cactusMat);
+    armLVertMesh.position.set(-0.38 * scale, trunkH * 0.48 + 0.22 * scale, 0);
+    armLVertMesh.castShadow = true;
+    cactusGroup.add(armLVertMesh);
+
+    const armLCap = new THREE.SphereGeometry(0.075 * scale, 8, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const armLCapMesh = new THREE.Mesh(armLCap, cactusTipMat);
+    armLCapMesh.position.set(-0.38 * scale, trunkH * 0.48 + 0.44 * scale, 0);
+    cactusGroup.add(armLCapMesh);
+
+    // Right Arm (higher)
+    const armRHoriz = new THREE.CylinderGeometry(0.07 * scale, 0.07 * scale, 0.28 * scale, 8);
+    const armRHorizMesh = new THREE.Mesh(armRHoriz, cactusMat);
+    armRHorizMesh.position.set(0.20 * scale, trunkH * 0.62, 0.05 * scale);
+    armRHorizMesh.rotation.z = Math.PI / 2;
+    armRHorizMesh.castShadow = true;
+    cactusGroup.add(armRHorizMesh);
+
+    const armRElbow = new THREE.SphereGeometry(0.07 * scale, 8, 8);
+    const armRElbowMesh = new THREE.Mesh(armRElbow, cactusMat);
+    armRElbowMesh.position.set(0.34 * scale, trunkH * 0.62, 0.05 * scale);
+    cactusGroup.add(armRElbowMesh);
+
+    const armRVert = new THREE.CylinderGeometry(0.07 * scale, 0.07 * scale, 0.38 * scale, 8);
+    const armRVertMesh = new THREE.Mesh(armRVert, cactusMat);
+    armRVertMesh.position.set(0.34 * scale, trunkH * 0.62 + 0.19 * scale, 0.05 * scale);
+    armRVertMesh.castShadow = true;
+    cactusGroup.add(armRVertMesh);
+
+    const armRCap = new THREE.SphereGeometry(0.07 * scale, 8, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const armRCapMesh = new THREE.Mesh(armRCap, cactusTipMat);
+    armRCapMesh.position.set(0.34 * scale, trunkH * 0.62 + 0.38 * scale, 0.05 * scale);
+    cactusGroup.add(armRCapMesh);
 
     return cactusGroup;
   };
 
-  // Helper: Create Nordic Birch Tree
+  // Helper: Create Nordic Birch Tree (Betula Pendula) - Slender white trunk with bark rings & airy, cascading lime foliage
   const createBirchTree = (scale = 1.0) => {
     const treeGroup = new THREE.Group();
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.8 });
+    const trunkWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+    const barkMarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 });
+    const branchMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
 
-    const trunkH = 1.5 * scale;
-    const trunkGeo = new THREE.CylinderGeometry(0.06 * scale, 0.10 * scale, trunkH, 8);
-    const trunkMesh = new THREE.Mesh(trunkGeo, trunkMat);
-    trunkMesh.position.y = trunkH / 2;
+    const leafDeepMat = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.8 });
+    const leafMidMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.75 });
+    const leafBrightMat = new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.7 });
+
+    const trunkH = 1.65 * scale;
+    const trunkGeo = new THREE.CylinderGeometry(0.05 * scale, 0.09 * scale, trunkH, 8);
+    const trunkMesh = new THREE.Mesh(trunkGeo, trunkWhiteMat);
+    trunkMesh.position.set(0.04 * scale, trunkH / 2, 0.02 * scale);
+    trunkMesh.rotation.z = 0.05;
     trunkMesh.castShadow = true;
     treeGroup.add(trunkMesh);
 
-    const cloudGeo = new THREE.IcosahedronGeometry(0.55 * scale, 1);
-    const cloudMesh = new THREE.Mesh(cloudGeo, leafMat);
-    cloudMesh.position.set(0, trunkH + 0.3 * scale, 0);
-    cloudMesh.castShadow = true;
-    treeGroup.add(cloudMesh);
+    // Dark bark rings / markings at base and trunk body
+    const markHeights = [0.15, 0.35, 0.70, 1.05, 1.35];
+    markHeights.forEach((hFraction) => {
+      const ringGeo = new THREE.CylinderGeometry(
+        0.054 * scale,
+        0.058 * scale,
+        0.04 * scale + Math.random() * 0.03 * scale,
+        8
+      );
+      const ringMesh = new THREE.Mesh(ringGeo, barkMarkMat);
+      ringMesh.position.set(0.04 * scale, trunkH * hFraction, 0.02 * scale);
+      ringMesh.rotation.z = 0.05;
+      treeGroup.add(ringMesh);
+    });
+
+    // Slender weeping boughs
+    const branch1Geo = new THREE.CylinderGeometry(0.02 * scale, 0.04 * scale, 0.65 * scale, 6);
+    const branch1 = new THREE.Mesh(branch1Geo, branchMat);
+    branch1.position.set(-0.18 * scale, trunkH * 0.78, 0.10 * scale);
+    branch1.rotation.set(0.3, 0.2, 0.7);
+    branch1.castShadow = true;
+    treeGroup.add(branch1);
+
+    const branch2Geo = new THREE.CylinderGeometry(0.02 * scale, 0.04 * scale, 0.60 * scale, 6);
+    const branch2 = new THREE.Mesh(branch2Geo, branchMat);
+    branch2.position.set(0.18 * scale, trunkH * 0.84, -0.08 * scale);
+    branch2.rotation.set(-0.25, -0.3, -0.65);
+    branch2.castShadow = true;
+    treeGroup.add(branch2);
+
+    // Airy, delicate cascading birch foliage puffs
+    const birchPuffs = [
+      { rx: 0.38, ry: 0.32, rz: 0.38, x: -0.38, y: trunkH * 0.82, z: 0.18, mat: leafDeepMat },
+      { rx: 0.42, ry: 0.35, rz: 0.40, x: -0.32, y: trunkH * 0.98, z: 0.14, mat: leafMidMat },
+
+      { rx: 0.36, ry: 0.30, rz: 0.36, x: 0.36, y: trunkH * 0.88, z: -0.15, mat: leafDeepMat },
+      { rx: 0.40, ry: 0.34, rz: 0.38, x: 0.30, y: trunkH * 1.04, z: -0.10, mat: leafMidMat },
+
+      { rx: 0.48, ry: 0.40, rz: 0.46, x: 0.02, y: trunkH * 1.02, z: 0.02, mat: leafDeepMat },
+      { rx: 0.52, ry: 0.44, rz: 0.50, x: 0.04, y: trunkH * 1.20, z: 0.00, mat: leafMidMat },
+      { rx: 0.44, ry: 0.38, rz: 0.42, x: 0.05, y: trunkH * 1.38, z: -0.02, mat: leafBrightMat },
+      { rx: 0.32, ry: 0.28, rz: 0.30, x: 0.06, y: trunkH * 1.54, z: -0.01, mat: leafBrightMat }
+    ];
+
+    birchPuffs.forEach(({ rx, ry, rz, x, y, z, mat }) => {
+      const geo = new THREE.DodecahedronGeometry(1.0, 1);
+      geo.scale(rx * scale, ry * scale, rz * scale);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x * scale, y, z * scale);
+      mesh.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      treeGroup.add(mesh);
+    });
 
     return treeGroup;
   };
