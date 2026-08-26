@@ -261,16 +261,32 @@ export default function PuttingCanvas3D({
       chainShakeTime: 0
     };
 
-    // Handle Resize
-    const handleResize = () => {
+    // Sync Canvas & Renderer Dimensions
+    const syncDimensions = () => {
       if (!container || !renderer || !camera) return;
-      const w = container.clientWidth || 640;
-      const h = container.clientHeight || 560;
+      const rect = container.getBoundingClientRect();
+      const w = rect.width || container.clientWidth || 640;
+      const h = rect.height || container.clientHeight || 560;
+
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+
+      const overlay = dragOverlayRef.current;
+      if (overlay) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        overlay.width = Math.round(w * dpr);
+        overlay.height = Math.round(h * dpr);
+      }
     };
-    window.addEventListener("resize", handleResize);
+
+    syncDimensions();
+
+    const resizeObserver = new ResizeObserver(() => {
+      syncDimensions();
+    });
+    resizeObserver.observe(container);
+    window.addEventListener("resize", syncDimensions);
 
     // 8. Main 60 FPS Animation & Physics Loop
     let animationFrameId;
@@ -298,7 +314,8 @@ export default function PuttingCanvas3D({
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      window.removeEventListener("resize", handleResize);
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", syncDimensions);
       if (renderer.domElement && renderer.domElement.parentNode) {
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
@@ -963,6 +980,13 @@ export default function PuttingCanvas3D({
     if (engineRef.current.state !== "ready") return;
     const overlay = dragOverlayRef.current;
     if (!overlay) return;
+
+    try {
+      e.target.setPointerCapture(e.pointerId);
+    } catch (err) {
+      // safe fallback
+    }
+
     const rect = overlay.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -1030,6 +1054,11 @@ export default function PuttingCanvas3D({
 
   const handlePointerUp = (e) => {
     if (!dragRef.current.isDragging) return;
+    try {
+      e.target.releasePointerCapture(e.pointerId);
+    } catch (err) {
+      // safe fallback
+    }
     dragRef.current.isDragging = false;
     const trail = dragRef.current.trail;
     clearDraglineOverlay();
@@ -1099,6 +1128,7 @@ export default function PuttingCanvas3D({
     const canvas = dragOverlayRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const drag = dragRef.current;
@@ -1106,13 +1136,19 @@ export default function PuttingCanvas3D({
     const pts = drag.trail;
 
     ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
     // Glow color based on curvature
     const strokeColor =
-      drag.tiltDeg < -6 ? "#38bdf8" : drag.tiltDeg > 6 ? "#f43f5e" : "var(--accent, #f97316)";
+      drag.tiltDeg < -6 ? "#38bdf8" : drag.tiltDeg > 6 ? "#f43f5e" : "#f97316";
 
+    // Shadow glow
+    ctx.shadowColor = strokeColor;
+    ctx.shadowBlur = 8;
+
+    // Draw smooth trailing curve
     ctx.strokeStyle = strokeColor;
     ctx.lineWidth = 4.5;
     ctx.beginPath();
@@ -1126,11 +1162,19 @@ export default function PuttingCanvas3D({
     ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
     ctx.stroke();
 
+    // Start anchor dot
+    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(pts[0].x, pts[0].y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
     // Release pointer tip
     const head = pts[pts.length - 1];
     ctx.fillStyle = strokeColor;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.arc(head.x, head.y, 7, 0, Math.PI * 2);
+    ctx.arc(head.x, head.y, 6.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -1144,8 +1188,6 @@ export default function PuttingCanvas3D({
       {/* 2D Gesture & Dragline Overlay */}
       <canvas
         ref={dragOverlayRef}
-        width={720}
-        height={560}
         className="putting-drag-overlay"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
