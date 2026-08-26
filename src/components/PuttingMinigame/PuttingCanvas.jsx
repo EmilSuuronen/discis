@@ -501,14 +501,14 @@ export default function PuttingCanvas({
           return;
         }
 
-        // Condition B: Direct Drop into Tray
+        // Condition B: Tray / Cage Hit (Ricochet Miss)
         if (dx <= b.radius && dy >= b.trayBottomY && dy <= b.trayTopY) {
-          p.state = "chains";
-          p.chainsHitAnimation = 0.5;
-          d.vx = 0;
-          d.vz = 0.1;
-          d.vy = -0.6;
-          handlePuttSuccess("TRAY", t("trayMadePutt", "Made (Tray)"));
+          p.state = "missed";
+          p.chainsHitAnimation = 0.3;
+          d.vy = 0.9;
+          d.vz *= -0.2;
+          d.vx += d.x > 0 ? 1.2 : -1.2;
+          handlePuttMiss("TRAY", t("trayClankMiss", "Miss: Tray"));
           return;
         }
 

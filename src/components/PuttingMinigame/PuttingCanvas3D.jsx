@@ -906,12 +906,12 @@ export default function PuttingCanvas3D({
           return;
         }
 
-        // Condition B: Direct Tray Drop
+        // Condition B: Tray / Cage Hit (Ricochet Miss)
         if (dx <= 0.42 && dy >= 0.65 && dy < 0.82) {
-          eng.state = "chains";
-          eng.chainShakeTime = 0.5;
-          p.vel.set(0, -0.6, 0);
-          handlePuttSuccess("TRAY", t("trayMadePutt", "Made (Tray)"));
+          eng.state = "missed";
+          eng.chainShakeTime = 0.3;
+          p.vel.set(p.pos.x > 0 ? 1.2 : -1.2, 0.9, p.vel.z * -0.25);
+          handlePuttMiss("TRAY", t("trayClankMiss", "Miss: Tray"));
           return;
         }
 
