@@ -101,6 +101,18 @@ export default function App() {
     return activeGame ? "game" : "setup";
   });
 
+  // Toggle body class "in-game" when active on game screen
+  useEffect(() => {
+    if (currentScreen === "game" && activeGame) {
+      document.body.classList.add("in-game");
+    } else {
+      document.body.classList.remove("in-game");
+    }
+    return () => {
+      document.body.classList.remove("in-game");
+    };
+  }, [currentScreen, activeGame]);
+
   // 6. Setup Players State
   const [setupPlayers, setSetupPlayers] = useState(() => {
     const defaultColor1 = getRandomPlayerColor();

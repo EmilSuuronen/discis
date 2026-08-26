@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import ScorecardModal from "./ScorecardModal";
 import EndGameModal from "./EndGameModal";
+import { ExitIcon, ScorecardIcon, UndoIcon } from "../icons/Icons";
 import {
   calculatePlayerStats,
   formatScoreVsPar,
@@ -17,20 +18,20 @@ export default function GameScreen({
 }) {
   const { course, players, currentHoleIndex = 0, history = [] } = activeGame;
 
-  const [activePlayerIndex, setActivePlayerIndex] = useState(0);
-  const [isScorecardOpen, setIsScorecardOpen] = useState(false);
-  const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
-
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
   const holes = course.holes || [];
-  const currentHole = holes[currentHoleIndex] || { number: currentHoleIndex + 1 };
   const totalHoles = holes.length;
+  const currentHole = holes[currentHoleIndex] || { number: currentHoleIndex + 1 };
 
   // Calculate tee honors order for current hole
   const teeOrder = getTeeOrder(players, currentHoleIndex);
   const honorsPlayer = players[teeOrder[0]];
 
-  // If activePlayerIndex is out of bounds, fix it
+  const [activePlayerIndex, setActivePlayerIndex] = useState(() => teeOrder[0] ?? 0);
+  const [isScorecardOpen, setIsScorecardOpen] = useState(false);
+  const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
+
+  // Sync activePlayerIndex if players change or out of bounds
   useEffect(() => {
     if (activePlayerIndex >= players.length) {
       setActivePlayerIndex(0);
@@ -41,16 +42,13 @@ export default function GameScreen({
   const activeHoleScore =
     activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number"
       ? activePlayer.scores[currentHoleIndex]
-      : 3;
+      : null;
 
-  const isCurrentScoreSet =
-    activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number";
+  const isCurrentScoreSet = typeof activeHoleScore === "number" && activeHoleScore > 0;
 
   const allScoredCurrentHole = players.every(
     (p) => typeof p.scores[currentHoleIndex] === "number" && p.scores[currentHoleIndex] > 0
   );
-
-  const activePlayerStats = calculatePlayerStats(activePlayer, holes, course.parTotal);
 
   // Helper to record score for active player on current hole
   const handleSetScore = (scoreValue, autoAdvance = true) => {
@@ -78,6 +76,7 @@ export default function GameScreen({
     });
 
     if (autoAdvance) {
+      // Find the next player in tee order who hasn't scored on this hole
       const nextUnscoredIndex = teeOrder.find((pIdx) => {
         if (pIdx === activePlayerIndex) return false;
         return typeof nextPlayers[pIdx].scores[currentHoleIndex] !== "number";
@@ -85,9 +84,6 @@ export default function GameScreen({
 
       if (nextUnscoredIndex !== undefined) {
         setActivePlayerIndex(nextUnscoredIndex);
-      } else {
-        const nextIdx = (activePlayerIndex + 1) % players.length;
-        setActivePlayerIndex(nextIdx);
       }
     }
   };
@@ -143,36 +139,36 @@ export default function GameScreen({
   };
 
   return (
-    <div className="game-screen main-content">
-      {/* 1. Top Hole Navigation Header */}
-      <section className="hole-nav-header">
-        <div className="hole-nav-main-row">
+    <main id="game" className="screen game-screen" style={{ display: "flex" }}>
+      {/* 1. Top Bar: Hole, Course Info & Navigation */}
+      <header className="game-hole-header">
+        <div className="game-header-top-row">
           <button
             type="button"
-            className="hole-arrow-btn"
-            onClick={handlePrevHole}
-            disabled={currentHoleIndex === 0}
-            title={getT("prevHoleBtn", {}, "Previous Hole")}
-            aria-label={getT("prevHoleBtn", {}, "Previous Hole")}
+            className="btn-exit-game"
+            onClick={onExitGame}
+            title={getT("exitGameBtn", {}, "Exit round")}
+            aria-label="Exit round"
           >
-            ‹
+            <ExitIcon size={18} />
           </button>
 
-          <div className="hole-center-info">
-            <div className="hole-number-display">
+          <div className="game-header-center-info">
+            <h1 className="game-hole-title">
               {getT("holeIndicator", { current: currentHole.number, total: totalHoles }, `Hole ${currentHole.number} / ${totalHoles}`)}
-            </div>
-
-            <div className="hole-par-pill-group">
+            </h1>
+            <div className="game-course-subtitle">
+              <span>{course.name}</span>
               {course.parTotal && (
-                <span className="hole-dist-badge">
-                  {getT("courseParTotalBadge", { par: course.parTotal }, `Par ${course.parTotal}`)}
+                <span className="game-header-par-badge">
+                  Par {course.parTotal}
                 </span>
               )}
-
               {currentHole.distanceMeters && (
-                <span className="hole-dist-badge">
-                  {distanceUnit === "ft" ? `${Math.round(currentHole.distanceMeters * 3.28084)} ft` : `${currentHole.distanceMeters} m`}
+                <span className="game-header-dist-badge">
+                  {distanceUnit === "ft"
+                    ? `${Math.round(currentHole.distanceMeters * 3.28084)} ft`
+                    : `${currentHole.distanceMeters} m`}
                 </span>
               )}
             </div>
@@ -180,7 +176,51 @@ export default function GameScreen({
 
           <button
             type="button"
-            className="hole-arrow-btn"
+            className="btn-scorecard-header"
+            onClick={() => setIsScorecardOpen(true)}
+            title={getT("scorecardTitle", {}, "Scorecard")}
+            aria-label="Open scorecard"
+          >
+            <ScorecardIcon size={18} />
+          </button>
+        </div>
+
+        {/* Quick Hole Navigator Carousel */}
+        <div className="game-hole-carousel-row">
+          <button
+            type="button"
+            className="btn-hole-nav-arrow"
+            onClick={handlePrevHole}
+            disabled={currentHoleIndex === 0}
+            title={getT("prevHoleBtn", {}, "Previous Hole")}
+            aria-label="Previous Hole"
+          >
+            ‹
+          </button>
+
+          <div className="game-hole-pills-list">
+            {holes.map((h, idx) => {
+              const isActive = currentHoleIndex === idx;
+              const isCompleted = players.every(
+                (p) => typeof p.scores[idx] === "number" && p.scores[idx] > 0
+              );
+
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  className={`game-hole-pill ${isActive ? "active" : ""} ${isCompleted && !isActive ? "completed" : ""}`}
+                  onClick={() => handleJumpToHole(idx)}
+                >
+                  {h.number}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="btn-hole-nav-arrow"
             onClick={handleNextHole}
             title={currentHoleIndex === totalHoles - 1 ? getT("finishRoundBtn", {}, "Finish Round") : getT("nextHoleBtn", {}, "Next Hole")}
             aria-label="Next Hole"
@@ -189,138 +229,107 @@ export default function GameScreen({
           </button>
         </div>
 
-        {/* Quick Hole Pills Carousel (1..18) */}
-        <div className="hole-pills-carousel">
-          {holes.map((h, idx) => {
-            const isActive = currentHoleIndex === idx;
-            const isCompleted = players.every(
-              (p) => typeof p.scores[idx] === "number" && p.scores[idx] > 0
-            );
+        {/* Tee Honors Indicator */}
+        {honorsPlayer && currentHoleIndex > 0 && (
+          <div className="game-tee-honors-strip">
+            <span
+              className="tee-honors-dot"
+              style={{ backgroundColor: honorsPlayer.color }}
+            />
+            <span>
+              {getT("holeTeeHonors", { name: honorsPlayer.name }, `Tee honors: ${honorsPlayer.name}`)}
+            </span>
+          </div>
+        )}
+      </header>
+
+      {/* 2. Center Board: Live Player Cards on Current Hole */}
+      <section className="game-center-board">
+        <div className="game-players-list">
+          {teeOrder.map((pIdx, orderIdx) => {
+            const player = players[pIdx];
+            if (!player) return null;
+
+            const isTurn = pIdx === activePlayerIndex;
+            const holeScore = player.scores[currentHoleIndex];
+            const isScored = typeof holeScore === "number" && holeScore > 0;
+            const stats = calculatePlayerStats(player, holes, course.parTotal);
 
             return (
-              <button
-                key={idx}
-                type="button"
-                className={`hole-pill-btn ${isActive ? "active" : ""} ${isCompleted && !isActive ? "completed" : ""}`}
-                onClick={() => handleJumpToHole(idx)}
-                title={`Hole ${h.number}`}
+              <div
+                key={pIdx}
+                className={`game-player-card ${isTurn ? "active-turn" : ""}`}
+                onClick={() => setActivePlayerIndex(pIdx)}
               >
-                <span>{h.number}</span>
-              </button>
+                <div className="game-player-card-left">
+                  <div className="game-player-order-badge">
+                    {orderIdx + 1}.
+                  </div>
+                  <div
+                    className="game-player-color-avatar"
+                    style={{ backgroundColor: player.color }}
+                  >
+                    {player.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="game-player-info">
+                    <div className="game-player-name-row">
+                      <span className="game-player-name">{player.name}</span>
+                      {isTurn && (
+                        <span
+                          className="game-player-turn-tag"
+                          style={{ borderColor: player.color, color: player.color }}
+                        >
+                          {getT("playerTurnLabel", { name: player.name }, "Turn")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="game-player-stats-subtext">
+                      {course.parTotal && stats.scoreVsPar !== null ? (
+                        <>
+                          <span>{stats.totalThrows} {getT("throwsUnitLabel", {}, "throws")}</span>
+                          <span className={`game-vs-par-badge ${stats.scoreVsPar < 0 ? "under-par" : stats.scoreVsPar > 0 ? "over-par" : "even-par"}`}>
+                            {formatScoreVsPar(stats.scoreVsPar)}
+                          </span>
+                        </>
+                      ) : (
+                        <span>{stats.totalThrows} {getT("throwsUnitLabel", {}, "throws")}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="game-player-card-right">
+                  <div
+                    className={`game-throw-box ${isScored ? "scored" : "unscored"} ${isTurn ? "active-box" : ""}`}
+                    style={isTurn ? { borderColor: player.color } : {}}
+                  >
+                    {isScored ? holeScore : "-"}
+                  </div>
+                </div>
+              </div>
             );
           })}
         </div>
+
+        <div className="game-status-hint">
+          {allScoredCurrentHole
+            ? getT("allPlayersCompletedHole", {}, "All players recorded on this hole.")
+            : getT("tapToEditPlayerScore", {}, "Tap player to record throws:")}
+        </div>
       </section>
 
-      {/* Tee Honors Banner */}
-      {honorsPlayer && currentHoleIndex > 0 && (
-        <div className="tee-honors-banner">
-          <span>{getT("holeTeeHonors", { name: honorsPlayer.name }, `Tee-off honors: ${honorsPlayer.name}`)}</span>
-        </div>
-      )}
-
-      {/* 2. Active Player Score Input Spotlight Card */}
-      <section
-        className="player-turn-card"
-        style={{ "--player-accent": activePlayer.color }}
-      >
-        <div className="player-turn-header">
-          <div className="player-turn-info">
-            <div
-              className="player-avatar-badge"
-              style={{ backgroundColor: activePlayer.color }}
-            >
-              {activePlayer.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div className="player-turn-name">{activePlayer.name}</div>
-              <div className="player-turn-score-vs-par">
-                {course.parTotal && activePlayerStats.scoreVsPar !== null
-                  ? getT(
-                      "totalScoreVsParLabel",
-                      {
-                        score: formatScoreVsPar(activePlayerStats.scoreVsPar),
-                        throws: activePlayerStats.totalThrows
-                      },
-                      `Total: ${activePlayerStats.totalThrows} throws (${formatScoreVsPar(activePlayerStats.scoreVsPar)})`
-                    )
-                  : getT(
-                      "totalThrowsOnlyLabel",
-                      { throws: activePlayerStats.totalThrows },
-                      `Total: ${activePlayerStats.totalThrows} throws`
-                    )}
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Player Switcher Arrows */}
-          {players.length > 1 && (
-            <div className="player-switch-arrows">
-              <button
-                type="button"
-                className="player-switch-btn"
-                onClick={() => {
-                  const prevIdx = (activePlayerIndex - 1 + players.length) % players.length;
-                  setActivePlayerIndex(prevIdx);
-                }}
-                title={getT("prevPlayerBtn", {}, "Previous Player")}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                className="player-switch-btn"
-                onClick={() => {
-                  const nextIdx = (activePlayerIndex + 1) % players.length;
-                  setActivePlayerIndex(nextIdx);
-                }}
-                title={getT("nextPlayerBtn", {}, "Next Player")}
-              >
-                ›
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Large Throws Stepper Section */}
-        <div className="throw-counter-section">
-          <button
-            type="button"
-            className="stepper-btn"
-            onClick={() => handleStep(-1)}
-            aria-label="Decrease throws"
-          >
-            -
-          </button>
-
-          <div className="throw-number-display-box">
-            <div className="throw-number-big">
-              {isCurrentScoreSet ? activeHoleScore : "-"}
-            </div>
-            <span style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
-              {isCurrentScoreSet ? getT("throwsUnitLabel", {}, "throws") : getT("enterThrowsLabel", {}, "Select throws")}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            className="stepper-btn"
-            onClick={() => handleStep(1)}
-            aria-label="Increase throws"
-          >
-            +
-          </button>
-        </div>
-
-        {/* Direct Numeric Keypad Row [1..8] */}
-        <div className="direct-numbers-row">
+      {/* 3. Bottom Keypad: Tactile Numeric Throws Keypad & Controls */}
+      <footer className="keypad card game-keypad-card">
+        {/* Keypad Grid 1..8 */}
+        <div className="keypad-grid" id="keypad">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
             const isSelected = isCurrentScoreSet && activeHoleScore === num;
             return (
               <button
                 key={num}
                 type="button"
-                className={`direct-num-btn ${isSelected ? "active" : ""}`}
+                className={`key ${isSelected ? "active" : ""}`}
+                data-value={num}
                 onClick={() => handleSetScore(num)}
               >
                 {num}
@@ -328,104 +337,77 @@ export default function GameScreen({
             );
           })}
         </div>
-      </section>
 
-      {/* 3. Hole Summary Strip (All players on this hole) */}
-      <section className="hole-players-strip-card">
-        <div className="hole-players-strip-title">
-          {allScoredCurrentHole
-            ? getT("allPlayersCompletedHole", {}, "All players recorded on this hole.")
-            : getT("tapToEditPlayerScore", {}, "Tap player to record throws:")}
-        </div>
+        {/* Bottom Actions Row: Stepper, Undo, and Next Action */}
+        <div className="keypad-bottom-row">
+          <button
+            type="button"
+            className="btn-stepper"
+            onClick={() => handleStep(-1)}
+            title="Decrease throws"
+            aria-label="Decrease throws"
+          >
+            -
+          </button>
+          <button
+            type="button"
+            className="btn-stepper"
+            onClick={() => handleStep(1)}
+            title="Increase throws"
+            aria-label="Increase throws"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="btn-undo"
+            onClick={handleUndo}
+            disabled={history.length === 0}
+            title={getT("undoBtn", {}, "Undo")}
+          >
+            <UndoIcon size={16} /> {getT("undoBtn", {}, "Undo")}
+          </button>
 
-        <div className="hole-players-grid">
-          {players.map((player, idx) => {
-            const score = player.scores[currentHoleIndex];
-            const isSet = typeof score === "number" && score > 0;
-            const isActive = activePlayerIndex === idx;
-
-            return (
-              <div
-                key={idx}
-                className={`hole-player-item ${isActive ? "active" : ""}`}
-                onClick={() => {
-                  setActivePlayerIndex(idx);
-                }}
+          {allScoredCurrentHole ? (
+            currentHoleIndex < totalHoles - 1 ? (
+              <button
+                type="button"
+                className="btn-next-action primary"
+                onClick={handleNextHole}
               >
-                <div className="hole-player-left">
-                  <span
-                    className="hole-player-dot"
-                    style={{ backgroundColor: player.color }}
-                  />
-                  <span className="hole-player-name">{player.name}</span>
-                </div>
-
-                <div
-                  className="hole-player-score-badge"
-                  style={{
-                    backgroundColor: isSet ? "var(--btn-subtle)" : "transparent",
-                    color: isSet ? "var(--text)" : "var(--muted)",
-                    fontWeight: 700
-                  }}
-                >
-                  {isSet ? score : "-"}
-                </div>
-              </div>
-            );
-          })}
+                {getT("nextHoleBtn", {}, "Next Hole")} ›
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-next-action primary"
+                onClick={() => setIsEndGameModalOpen(true)}
+              >
+                {getT("finishRoundBtn", {}, "Finish Round")}
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              className="btn-next-action secondary"
+              onClick={() => {
+                const nextUnscored = teeOrder.find(
+                  (pIdx) => typeof players[pIdx].scores[currentHoleIndex] !== "number" && pIdx !== activePlayerIndex
+                );
+                if (nextUnscored !== undefined) {
+                  setActivePlayerIndex(nextUnscored);
+                } else if (currentHoleIndex < totalHoles - 1) {
+                  handleNextHole();
+                } else {
+                  setIsEndGameModalOpen(true);
+                }
+              }}
+            >
+              {getT("nextPlayerBtn", {}, "Next Player")} ›
+            </button>
+          )}
         </div>
-      </section>
-
-      {/* 4. Bottom Game Action Bar */}
-      <div className="game-bottom-bar">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={onExitGame}
-          style={{ flex: "0 0 auto", padding: "10px 14px", fontSize: "0.85rem" }}
-          title={getT("exitGameBtn", {}, "Exit")}
-        >
-          {getT("exitGameBtn", {}, "Exit")}
-        </button>
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={handleUndo}
-          disabled={history.length === 0}
-          style={{ flex: "0 0 auto", padding: "10px 14px", fontSize: "0.85rem", opacity: history.length === 0 ? 0.3 : 1 }}
-          title={getT("undoBtn", {}, "Undo")}
-        >
-          {getT("undoBtn", {}, "Undo")}
-        </button>
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => setIsScorecardOpen(true)}
-          style={{ padding: "10px 12px", fontSize: "0.85rem" }}
-        >
-          {getT("openScorecardBtn", {}, "Scorecard")}
-        </button>
-
-        {currentHoleIndex < totalHoles - 1 ? (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleNextHole}
-          >
-            {getT("nextHoleBtn", {}, "Next Hole")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setIsEndGameModalOpen(true)}
-          >
-            {getT("finishRoundBtn", {}, "Finish Round")}
-          </button>
-        )}
-      </div>
+      </footer>
 
       {/* Full Scorecard Modal */}
       <ScorecardModal
@@ -446,6 +428,6 @@ export default function GameScreen({
         onNewGame={onNewGame}
         t={t}
       />
-    </div>
+    </main>
   );
 }
