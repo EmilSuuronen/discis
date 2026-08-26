@@ -312,7 +312,7 @@ export default function GameScreen({
           </button>
         </div>
 
-        {/* Direct Numeric Keypad Row [1..8+] */}
+        {/* Direct Numeric Keypad Row [1..8] */}
         <div className="direct-numbers-row">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
             const isSelected = isCurrentScoreSet && activeHoleScore === num;
@@ -328,18 +328,6 @@ export default function GameScreen({
             );
           })}
         </div>
-
-        {/* OB Penalty Button */}
-        <button
-          type="button"
-          className="ob-penalty-btn"
-          onClick={() => {
-            const cur = isCurrentScoreSet ? activeHoleScore : 3;
-            handleSetScore(cur + 1, false);
-          }}
-        >
-          {getT("obPenaltyBtn", {}, "OB (+1 Penalty)")}
-        </button>
       </section>
 
       {/* 3. Hole Summary Strip (All players on this hole) */}

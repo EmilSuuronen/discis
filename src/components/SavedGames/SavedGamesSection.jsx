@@ -61,7 +61,7 @@ export default function SavedGamesSection({
                   {isFinished ? getT("statusFinished", {}, "Finished") : getT("statusCancelled", {}, "Incomplete")}
                 </span>
                 <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                  • {course.holes ? course.holes.length : 18} {getT("holesCount", { count: course.holes ? course.holes.length : 18 }, "holes")}
+                  • {getT("holesCount", { count: course.holes ? course.holes.length : 18 }, `${course.holes ? course.holes.length : 18} holes`)}
                 </span>
                 {game.winnerName && (
                   <span style={{ fontSize: "0.78rem", color: "var(--accent)", fontWeight: 700 }}>

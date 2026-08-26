@@ -619,7 +619,7 @@ export default function CourseSelectionScreen({
                     style={{ flex: 1, padding: "10px" }}
                     onClick={() => setConfiguredHoleCount(num)}
                   >
-                    {num} {getT("holesCount", { count: num }, "holes")}
+                    {getT("holesCount", { count: num }, `${num} holes`)}
                   </button>
                 ))}
               </div>

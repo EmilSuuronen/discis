@@ -1161,26 +1161,6 @@ html, body {
     color: #fff;
 }
 
-/* OB Penalty Toggle Button */
-.ob-penalty-btn {
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #ff6b6b;
-    padding: 8px 12px;
-    border-radius: var(--radius-sm);
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: all 0.15s ease;
-}
-
-.ob-penalty-btn:hover {
-    background: rgba(239, 68, 68, 0.2);
-}
 
 /* Hole Players Summary Strip */
 .hole-players-strip-card {

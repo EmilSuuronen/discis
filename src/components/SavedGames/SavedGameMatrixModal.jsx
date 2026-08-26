@@ -64,7 +64,7 @@ export default function SavedGameMatrixModal({
           <div>
             <h2>{getT("savedGameMatrixTitle", {}, "Round Scorecard")}</h2>
             <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-              {course.name || "Disc Golf Course"} ({holeCount} {getT("holesCount", { count: holeCount }, "holes")}
+              {course.name || "Disc Golf Course"} ({getT("holesCount", { count: holeCount }, `${holeCount} holes`)}
               {hasParTotal ? `, Par ${course.parTotal}` : ""})
             </span>
           </div>

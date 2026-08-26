@@ -65,7 +65,7 @@ export default function ScorecardModal({
           <div>
             <h2>{getT("scorecardTitle", {}, "Scorecard")}</h2>
             <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-              {course.name} ({holeCount} {getT("holesCount", { count: holeCount }, "holes")}
+              {course.name} ({getT("holesCount", { count: holeCount }, `${holeCount} holes`)}
               {hasParTotal ? `, Par ${course.parTotal}` : ""})
             </span>
           </div>

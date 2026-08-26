@@ -86,7 +86,7 @@ export default function EndGameModal({
                 {getT("winnerAnnounce", { name: winner.name }, `${winner.name} wins!`)}
               </h3>
               <p style={{ fontSize: "0.88rem", color: "var(--accent)", marginTop: "4px", fontWeight: 700 }}>
-                {winner.totalThrows} {getT("totalThrowsCount", { throws: winner.totalThrows }, "throws")}
+                {getT("totalThrowsCount", { throws: winner.totalThrows }, `${winner.totalThrows} throws`)}
                 {hasParTotal && winner.scoreVsPar !== null && ` (${formatScoreVsPar(winner.scoreVsPar)})`}
               </p>
             </div>
@@ -188,7 +188,7 @@ export default function EndGameModal({
 
                   <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                     <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-                      {p.totalThrows} {getT("totalThrowsCount", { throws: p.totalThrows }, "throws")}
+                      {getT("totalThrowsCount", { throws: p.totalThrows }, `${p.totalThrows} throws`)}
                     </span>
                     {hasParTotal && p.scoreVsPar !== null && (
                       <span
