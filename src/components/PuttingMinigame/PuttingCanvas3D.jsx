@@ -21,6 +21,16 @@ export default function PuttingCanvas3D({
 }) {
   const mountRef = useRef(null);
   const dragOverlayRef = useRef(null);
+  const windRef = useRef(wind);
+  const distanceMetersRef = useRef(distanceMeters);
+
+  useEffect(() => {
+    windRef.current = wind;
+  }, [wind]);
+
+  useEffect(() => {
+    distanceMetersRef.current = distanceMeters;
+  }, [distanceMeters]);
 
   // Drag Gesture tracking state
   const dragRef = useRef({
@@ -260,11 +270,13 @@ export default function PuttingCanvas3D({
       const dt = dtMs / 1000;
       lastTime = now;
 
+      const curWind = windRef.current;
+
       // Update 3D Wind Particles
-      updateWindParticles3D(windParticles, wind, dt);
+      updateWindParticles3D(windParticles, curWind, dt);
 
       // Update 3D Disc Physics
-      updatePhysics3D(dt);
+      updatePhysics3D(dt, curWind);
 
       // Render 3D Scene
       renderer.render(scene, camera);
@@ -431,89 +443,77 @@ export default function PuttingCanvas3D({
     return group;
   };
 
-  // Helper: Build 3D Wind Floating Streamers
+  // Helper: Build 3D Wind Floating Wisps (Sparse, Subtle & Wide)
   const buildWindStreamers3D = (scene) => {
-    const count = 40;
-    const positions = new Float32Array(count * 6); // 2 vertices per line
-    const colors = new Float32Array(count * 6);
+    const group = new THREE.Group();
+    const count = 14;
 
-    for (let i = 0; i < count; i++) {
-      const x = (Math.random() - 0.5) * 14;
-      const y = 0.3 + Math.random() * 2.5;
-      const z = 1.0 - Math.random() * 16;
+    // Soft ribbon geometry: tapered cylinder oriented horizontally
+    const geo = new THREE.CylinderGeometry(0.005, 0.016, 1.6, 6);
+    geo.rotateX(Math.PI / 2); // Align with Z axis
 
-      positions[i * 6 + 0] = x;
-      positions[i * 6 + 1] = y;
-      positions[i * 6 + 2] = z;
-
-      positions[i * 6 + 3] = x + 0.3;
-      positions[i * 6 + 4] = y;
-      positions[i * 6 + 5] = z - 0.4;
-
-      // Subtle ice-blue color
-      for (let j = 0; j < 2; j++) {
-        colors[i * 6 + j * 3 + 0] = 0.7;
-        colors[i * 6 + j * 3 + 1] = 0.85;
-        colors[i * 6 + j * 3 + 2] = 1.0;
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
-    const mat = new THREE.LineBasicMaterial({
-      vertexColors: true,
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x93c5fd, // Soft light sky blue
       transparent: true,
-      opacity: 0.28
+      opacity: 0.16,
+      depthWrite: false
     });
 
-    const lines = new THREE.LineSegments(geo, mat);
-    scene.add(lines);
-    return lines;
-  };
-
-  // Helper: Update 3D Wind Streamers Position
-  const updateWindParticles3D = (lines, wind, dt) => {
-    if (!lines || !wind) return;
-    const positions = lines.geometry.attributes.position.array;
-    const count = positions.length / 6;
-
-    // Wind vector in 3D: wx is X (sideways), wz is -Z (forward/back)
-    const wx = (wind.x || 0) * dt;
-    const wz = -(wind.z || 0) * dt;
+    const wisps = [];
 
     for (let i = 0; i < count; i++) {
-      const idx = i * 6;
-      positions[idx + 0] += wx;
-      positions[idx + 2] += wz;
-
-      positions[idx + 3] += wx;
-      positions[idx + 5] += wz;
-
-      // Wrap around bounds
-      if (positions[idx + 0] > 7) {
-        positions[idx + 0] -= 14;
-        positions[idx + 3] -= 14;
-      } else if (positions[idx + 0] < -7) {
-        positions[idx + 0] += 14;
-        positions[idx + 3] += 14;
-      }
-
-      if (positions[idx + 2] < -18) {
-        positions[idx + 2] += 20;
-        positions[idx + 5] += 20;
-      } else if (positions[idx + 2] > 3) {
-        positions[idx + 2] -= 20;
-        positions[idx + 5] -= 20;
-      }
+      const mesh = new THREE.Mesh(geo, mat);
+      const x = (Math.random() - 0.5) * 11;
+      const y = 0.4 + Math.random() * 2.2;
+      const z = 0.8 - Math.random() * 15;
+      mesh.position.set(x, y, z);
+      mesh.scale.set(1, 1, 0.75 + Math.random() * 0.5);
+      group.add(mesh);
+      wisps.push(mesh);
     }
 
-    lines.geometry.attributes.position.needsUpdate = true;
+    group.userData = { wisps };
+    scene.add(group);
+    return group;
+  };
+
+  // Helper: Update 3D Wind Streamers Position & Dynamic Direction
+  const updateWindParticles3D = (group, curWind, dt) => {
+    if (!group || !curWind || !group.userData?.wisps) return;
+    const wisps = group.userData.wisps;
+
+    // In 3D coordinate system:
+    // angleDeg: 0° = Tailwind (along -Z, towards basket)
+    // 90° = Crosswind Right (along +X)
+    // 180° = Headwind (along +Z, towards player)
+    // 270° = Crosswind Left (along -X)
+    const rad = ((curWind.angleDeg || 0) * Math.PI) / 180;
+    const dirX = Math.sin(rad);
+    const dirZ = -Math.cos(rad);
+
+    // Yaw angle to orient the cylinder along the 3D wind trajectory
+    const yawAngle = Math.atan2(dirX, -dirZ);
+
+    const speed = Math.max(1.2, curWind.speed || 3.0);
+    const moveX = dirX * speed * 0.65 * dt;
+    const moveZ = dirZ * speed * 0.65 * dt;
+
+    wisps.forEach((mesh) => {
+      mesh.rotation.y = yawAngle;
+      mesh.position.x += moveX;
+      mesh.position.z += moveZ;
+
+      // Wrap around bounds seamlessly
+      if (mesh.position.x > 6.0) mesh.position.x -= 12.0;
+      else if (mesh.position.x < -6.0) mesh.position.x += 12.0;
+
+      if (mesh.position.z < -16.0) mesh.position.z += 17.5;
+      else if (mesh.position.z > 1.5) mesh.position.z -= 17.5;
+    });
   };
 
   // 3D Aerodynamics & Flight Physics
-  const updatePhysics3D = (dt) => {
+  const updatePhysics3D = (dt, curWind = windRef.current) => {
     const eng = engineRef.current;
     if (!eng || (eng.state !== "flying" && eng.state !== "chains")) return;
 
@@ -539,10 +539,10 @@ export default function PuttingCanvas3D({
       let liftAcc = 1.95 * Math.cos(rollRad) * Math.min(1.2, absVz / 4.2);
 
       // Headwind increases lift; Tailwind reduces lift
-      if (wind.z > 0) {
-        liftAcc -= (wind.z || 0) * 0.08; // Tailwind pushes disc down
-      } else if (wind.z < 0) {
-        liftAcc += Math.abs(wind.z || 0) * 0.08; // Headwind lifts disc
+      if (curWind.z > 0) {
+        liftAcc -= (curWind.z || 0) * 0.08; // Tailwind pushes disc down
+      } else if (curWind.z < 0) {
+        liftAcc += Math.abs(curWind.z || 0) * 0.08; // Headwind lifts disc
       }
 
       const gravAcc = -3.2; // Controlled gravity
@@ -557,7 +557,7 @@ export default function PuttingCanvas3D({
       const fadeForce = -0.22 * Math.max(0, 1.0 - absVz / 4.2);
 
       // Sideways wind force
-      const windLateral = (wind.x || 0) * 0.22;
+      const windLateral = (curWind.x || 0) * 0.22;
 
       p.vel.x += (curveForce + fadeForce + windLateral) * dt;
 
@@ -588,7 +588,7 @@ export default function PuttingCanvas3D({
           eng.state = "chains";
           eng.chainShakeTime = 1.0;
           p.vel.set(0, -0.9, 0);
-          handlePuttSuccess("CHAINS", t("chainsMadePutt", "Chains! In the basket!"));
+          handlePuttSuccess("CHAINS", t("chainsMadePutt", "Made (Chains)"));
           return;
         }
 
@@ -597,7 +597,7 @@ export default function PuttingCanvas3D({
           eng.state = "chains";
           eng.chainShakeTime = 0.5;
           p.vel.set(0, -0.6, 0);
-          handlePuttSuccess("TRAY", t("trayMadePutt", "Solid tray hit! Made putt!"));
+          handlePuttSuccess("TRAY", t("trayMadePutt", "Made (Tray)"));
           return;
         }
 
@@ -606,7 +606,7 @@ export default function PuttingCanvas3D({
           eng.state = "missed";
           eng.chainShakeTime = 0.4;
           p.vel.set(p.pos.x > 0 ? 1.4 : -1.4, 1.2, p.vel.z * -0.2);
-          handlePuttMiss("BAND", t("bandClankMiss", "Band hit! Clank!"));
+          handlePuttMiss("BAND", t("bandClankMiss", "Miss (Top band)"));
           return;
         }
       }
@@ -618,15 +618,15 @@ export default function PuttingCanvas3D({
         eng.state = "missed";
         if (p.pos.z > 0.0) {
           // Plopped right in front of the tee
-          handlePuttMiss("PLOP", t("plopMiss", "Too weak! Plopped right to the ground."));
+          handlePuttMiss("PLOP", t("plopMiss", "Miss (Low power)"));
         } else if (p.pos.z > bPos.z + 0.6) {
-          handlePuttMiss("SHORT", t("shortMiss", "Short of the basket!"));
+          handlePuttMiss("SHORT", t("shortMiss", "Miss (Short)"));
         } else {
-          handlePuttMiss("GROUND", t("groundMiss", "Hit the ground early!"));
+          handlePuttMiss("GROUND", t("groundMiss", "Miss (Ground)"));
         }
       } else if (p.pos.z < bPos.z - 3.2) {
         eng.state = "missed";
-        handlePuttMiss("LONG", t("longMiss", "Air ball! Went too far!"));
+        handlePuttMiss("LONG", t("longMiss", "Miss (Long)"));
       }
     } else if (eng.state === "chains") {
       // Sinking gently into the basket tray bottom

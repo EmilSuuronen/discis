@@ -13,6 +13,16 @@ export default function PuttingCanvas({
   t = (k, d) => d || k
 }) {
   const canvasRef = useRef(null);
+  const windRef = useRef(wind);
+  const distanceMetersRef = useRef(distanceMeters);
+
+  useEffect(() => {
+    windRef.current = wind;
+  }, [wind]);
+
+  useEffect(() => {
+    distanceMetersRef.current = distanceMeters;
+  }, [distanceMeters]);
 
   // Drag Gesture tracking state (in ref to avoid React render lag in 60fps loop)
   const dragRef = useRef({
@@ -422,6 +432,7 @@ export default function PuttingCanvas({
 
     const d = p.disc;
     const b = p.basket;
+    const curWind = windRef.current;
 
     if (p.state === "flying") {
       const rollRad = (d.tiltDeg * Math.PI) / 180;
@@ -429,10 +440,10 @@ export default function PuttingCanvas({
 
       // 1. Aerodynamic Lift & Vertical Sine Arc:
       let liftAcc = 1.95 * Math.cos(rollRad) * Math.min(1.2, absVz / 4.2);
-      if (wind.z > 0) {
-        liftAcc -= (wind.z || 0) * 0.08;
-      } else if (wind.z < 0) {
-        liftAcc += Math.abs(wind.z || 0) * 0.08;
+      if (curWind.z > 0) {
+        liftAcc -= (curWind.z || 0) * 0.08;
+      } else if (curWind.z < 0) {
+        liftAcc += Math.abs(curWind.z || 0) * 0.08;
       }
 
       const gravAcc = -3.2;
@@ -441,7 +452,7 @@ export default function PuttingCanvas({
       // 2. Lateral Curvature (Hyzer / Anhyzer):
       const curveForce = Math.sin(rollRad) * 2.4 * (absVz / 4.2);
       const fadeForce = -0.22 * Math.max(0, 1.0 - absVz / 4.2);
-      const windLateral = (wind.x || 0) * 0.22;
+      const windLateral = (curWind.x || 0) * 0.22;
 
       d.vx += (curveForce + fadeForce + windLateral) * dt;
 
@@ -465,7 +476,7 @@ export default function PuttingCanvas({
           d.vx = 0;
           d.vz = 0.1;
           d.vy = -0.9;
-          handlePuttSuccess("CHAINS", t("chainsMadePutt", "Chains! In the basket!"));
+          handlePuttSuccess("CHAINS", t("chainsMadePutt", "Made (Chains)"));
           return;
         }
 
@@ -476,7 +487,7 @@ export default function PuttingCanvas({
           d.vx = 0;
           d.vz = 0.1;
           d.vy = -0.6;
-          handlePuttSuccess("TRAY", t("trayMadePutt", "Solid tray hit! Made putt!"));
+          handlePuttSuccess("TRAY", t("trayMadePutt", "Made (Tray)"));
           return;
         }
 
@@ -487,7 +498,7 @@ export default function PuttingCanvas({
           d.vy = 1.2;
           d.vz *= 0.1;
           d.vx += d.x > 0 ? 1.4 : -1.4;
-          handlePuttMiss("BAND", t("bandClankMiss", "Band hit! Clank!"));
+          handlePuttMiss("BAND", t("bandClankMiss", "Miss (Top band)"));
           return;
         }
       }
@@ -497,15 +508,15 @@ export default function PuttingCanvas({
         d.y = 0.04;
         p.state = "missed";
         if (d.z < 2.0) {
-          handlePuttMiss("PLOP", t("plopMiss", "Too weak! Plopped right to the ground."));
+          handlePuttMiss("PLOP", t("plopMiss", "Miss (Low power)"));
         } else if (d.z < b.z - 0.6) {
-          handlePuttMiss("SHORT", t("shortMiss", "Short of the basket!"));
+          handlePuttMiss("SHORT", t("shortMiss", "Miss (Short)"));
         } else {
-          handlePuttMiss("GROUND", t("groundMiss", "Hit the ground early!"));
+          handlePuttMiss("GROUND", t("groundMiss", "Miss (Ground)"));
         }
       } else if (d.z > b.z + 3.2) {
         p.state = "missed";
-        handlePuttMiss("LONG", t("longMiss", "Air ball! Went too far!"));
+        handlePuttMiss("LONG", t("longMiss", "Miss (Long)"));
       }
     } else if (p.state === "chains") {
       // Settling in tray
