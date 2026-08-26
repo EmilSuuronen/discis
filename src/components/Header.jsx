@@ -28,7 +28,13 @@ export default function Header({
     <header className="app-header">
       <div className="brand-group" onClick={onBrandClick} title="Discis Home">
         <div className="brand-icon-wrapper">
-          <DiscLogoIcon size={24} />
+          <img
+            src="icons/icon-192.png"
+            alt="Discis"
+            className="brand-icon-img"
+            width="34"
+            height="34"
+          />
         </div>
         <div className="brand-text-group">
           <h1 className="brand-title">Discis</h1>

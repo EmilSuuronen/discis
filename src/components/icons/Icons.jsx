@@ -3,32 +3,20 @@ import React from "react";
 // Flying Disc / Disc Golf Basket Logo Icon
 export function DiscLogoIcon({ size = 24, className = "" }) {
   return (
-    <svg
+    <img
+      src="icons/icon-192.png"
+      alt="Discis"
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      {/* Basket Top */}
-      <rect x="4" y="8" width="16" height="2" rx="1" fill="currentColor" />
-      {/* Center Pole */}
-      <line x1="12" y1="8" x2="12" y2="21" />
-      {/* Chains */}
-      <line x1="6" y1="10" x2="9" y2="15" />
-      <line x1="12" y1="10" x2="12" y2="15" />
-      <line x1="18" y1="10" x2="15" y2="15" />
-      {/* Basket Cage */}
-      <polygon points="5 15, 19 15, 17 18, 7 18" fill="currentColor" opacity="0.3" stroke="currentColor" />
-      {/* Base */}
-      <line x1="8" y1="21" x2="16" y2="21" />
-      {/* Flying Disc top right */}
-      <ellipse cx="17" cy="4" rx="4" ry="1.5" transform="rotate(-15 17 4)" fill="currentColor" />
-    </svg>
+      className={`brand-icon-img ${className}`}
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: "6px",
+        objectFit: "cover",
+        display: "inline-block"
+      }}
+    />
   );
 }
 

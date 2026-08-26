@@ -1,4 +1,4 @@
-const CACHE_NAME = 'discis-v1';
+const CACHE_NAME = 'discis-v2';
 const urlsToCache = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const urlsToCache = [
   './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-full-size.png',
   './icons/apple-touch-icon.png'
 ];
 

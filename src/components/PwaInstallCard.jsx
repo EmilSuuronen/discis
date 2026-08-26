@@ -61,8 +61,14 @@ export default function PwaInstallCard({ t }) {
       </button>
 
       <div style={{ display: "flex", gap: "14px", alignItems: "center", paddingRight: "20px" }}>
-        <div className="brand-icon-wrapper" style={{ width: "40px", height: "40px" }}>
-          <DiscLogoIcon size={24} />
+        <div className="brand-icon-wrapper" style={{ width: "42px", height: "42px", borderRadius: "10px" }}>
+          <img
+            src="icons/icon-192.png"
+            alt="Discis"
+            className="brand-icon-img"
+            width="42"
+            height="42"
+          />
         </div>
         <div>
           <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--text)", marginBottom: "4px" }}>
