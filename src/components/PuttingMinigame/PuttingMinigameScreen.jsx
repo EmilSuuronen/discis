@@ -39,6 +39,21 @@ function getWindLabel(angleDeg, t = (k, d) => d || k) {
   return t("windTailLeft", "Tail-Left Cross");
 }
 
+const ALL_BIOMES = ["meadow", "sakura", "desert", "snow", "nordic"];
+
+const getRandomBiome = (exclude) => {
+  const filtered = ALL_BIOMES.filter((b) => b !== exclude);
+  return filtered[Math.floor(Math.random() * filtered.length)] || ALL_BIOMES[0];
+};
+
+const BIOME_META = {
+  meadow: { icon: "🌿", key: "biomeMeadow", fallback: "Spring Meadow" },
+  sakura: { icon: "🌸", key: "biomeSakura", fallback: "Sakura Garden" },
+  desert: { icon: "🏜️", key: "biomeDesert", fallback: "Desert Dunes" },
+  snow: { icon: "❄️", key: "biomeSnow", fallback: "Alpine Winter" },
+  nordic: { icon: "🌲", key: "biomeNordic", fallback: "Nordic Forest" }
+};
+
 export default function PuttingMinigameScreen({
   onExit,
   distanceUnit = "m",
@@ -63,6 +78,9 @@ export default function PuttingMinigameScreen({
       ? `${Math.round(distanceMeters * 3.28084)} ft`
       : `${distanceMeters.toFixed(1)} m`;
 
+  // Dynamic Scene / Biome variant (randomly chosen and changes on each success or failure)
+  const [biome, setBiome] = useState(() => ALL_BIOMES[Math.floor(Math.random() * ALL_BIOMES.length)]);
+
   // Wind state
   const [wind, setWind] = useState(() => generateNewWind(0));
 
@@ -86,8 +104,9 @@ export default function PuttingMinigameScreen({
               localStorage.setItem(HIGH_SCORE_KEY, nextStreak.toString());
             } catch (e) {}
           }
-          // After each success, generate new wind!
+          // After each success, generate new wind and transition to a fresh random scene!
           setWind(generateNewWind(nextStreak));
+          setBiome((prevB) => getRandomBiome(prevB));
           return nextStreak;
         });
       } else {
@@ -107,11 +126,14 @@ export default function PuttingMinigameScreen({
 
   const handleDismissMiss = () => {
     setMissSummary(null);
+    setBiome((prevB) => getRandomBiome(prevB));
     setResetKey((k) => k + 1);
   };
 
   const accuracyPct =
     totalAttempts > 0 ? Math.round((totalMakes / totalAttempts) * 100) : 0;
+
+  const currentBiomeInfo = BIOME_META[biome] || BIOME_META.meadow;
 
   return (
     <div className="putting-screen-container">
@@ -167,6 +189,12 @@ export default function PuttingMinigameScreen({
           </div>
         </div>
 
+        {/* Scene Biome Badge */}
+        <div className="putting-biome-badge" title={t(currentBiomeInfo.key, currentBiomeInfo.fallback)}>
+          <span className="biome-icon">{currentBiomeInfo.icon}</span>
+          <span className="biome-name">{t(currentBiomeInfo.key, currentBiomeInfo.fallback)}</span>
+        </div>
+
         <div className="putting-distance-badge">
           <span className="dist-val">{displayDistance}</span>
           <span className="dist-c1">{distanceMeters <= 10.0 ? "Circle 1" : "Circle 2"}</span>
@@ -182,6 +210,7 @@ export default function PuttingMinigameScreen({
           onPuttResult={handlePuttResult}
           streak={streak}
           hasMadePutt={totalMakes > 0}
+          biome={biome}
           t={t}
         />
       </div>

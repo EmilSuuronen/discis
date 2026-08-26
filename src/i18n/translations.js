@@ -251,7 +251,12 @@ export const TRANSLATIONS = {
     windHead: "Vastatuuli",
     windHeadLeft: "Vastatuuli vasemmalta",
     windCrossLeft: "Sivutuuli vasemmalta ←",
-    windTailLeft: "Myötätuuli vasemmalta"
+    windTailLeft: "Myötätuuli vasemmalta",
+    biomeMeadow: "Kevätväylä",
+    biomeSakura: "Kirsikkapuisto",
+    biomeDesert: "Aavikkodyynit",
+    biomeSnow: "Talviväylä",
+    biomeNordic: "Pohjolan metsä"
   },
 
   en: {
@@ -506,7 +511,12 @@ export const TRANSLATIONS = {
     windHead: "Headwind",
     windHeadLeft: "Head-Left Wind",
     windCrossLeft: "Crosswind Left ←",
-    windTailLeft: "Tail-Left Wind"
+    windTailLeft: "Tail-Left Wind",
+    biomeMeadow: "Spring Meadow",
+    biomeSakura: "Sakura Garden",
+    biomeDesert: "Desert Dunes",
+    biomeSnow: "Alpine Winter",
+    biomeNordic: "Nordic Forest"
   },
 
   sv: {
@@ -761,7 +771,12 @@ export const TRANSLATIONS = {
     windHead: "Motvind",
     windHeadLeft: "Motvind från vänster",
     windCrossLeft: "Sidvind från vänster ←",
-    windTailLeft: "Medvind från vänster"
+    windTailLeft: "Medvind från vänster",
+    biomeMeadow: "Våräng",
+    biomeSakura: "Körsbärsträdgård",
+    biomeDesert: "Ökendyn",
+    biomeSnow: "Vinterbana",
+    biomeNordic: "Nordisk skog"
   }
 };
 
