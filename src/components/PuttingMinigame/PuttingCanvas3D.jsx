@@ -510,8 +510,32 @@ export default function PuttingCanvas3D({
       group.add(cSpoke);
     }
 
-    // 6. Linked Chain Strands (Interlocking Torus Links & Natural Catenary Drape)
+    // 6. Linked Chain Strands (Interlocking Torus Links with Authentic J-Curve & Rounded Base)
     const linkGeo = new THREE.TorusGeometry(0.013, 0.0035, 6, 12);
+
+    // J-Curve profile helper: vertical upper hang with slight outward belly, swooping smoothly into rounded bottom
+    const evalChainPoint = (t, rTop, yTop, rBot, yBot, isInner = false) => {
+      const p0Y = yTop;
+      const p1Y = yTop - (yTop - yBot) * 0.38;
+      const p2Y = yBot + (yTop - yBot) * 0.12;
+      const p3Y = yBot;
+
+      const p0R = rTop;
+      const p1R = rTop + (isInner ? 0.005 : 0.010); // Natural slight outward fullness
+      const p2R = rTop - (rTop - rBot) * 0.15;
+      const p3R = rBot;
+
+      const mt = 1 - t;
+      const mt2 = mt * mt;
+      const mt3 = mt2 * mt;
+      const t2 = t * t;
+      const t3 = t2 * t;
+
+      const y = mt3 * p0Y + 3 * mt2 * t * p1Y + 3 * mt * t2 * p2Y + t3 * p3Y;
+      const r = mt3 * p0R + 3 * mt2 * t * p1R + 3 * mt * t2 * p2R + t3 * p3R;
+      return { r, y };
+    };
+
     const createChainStrand = (angle, rTop, yTop, rBot, yBot, numLinks, isInner = false) => {
       const strandGroup = new THREE.Group();
       strandGroup.name = "chainLink";
@@ -522,17 +546,12 @@ export default function PuttingCanvas3D({
 
       for (let k = 0; k < numLinks; k++) {
         const t = k / (numLinks - 1);
-        const sag = Math.sin(t * Math.PI) * (isInner ? 0.008 : 0.014);
-
-        const curY = yTop - t * (yTop - yBot);
-        const curR = rTop - t * (rTop - rBot) - sag;
+        const { r: curR, y: curY } = evalChainPoint(t, rTop, yTop, rBot, yBot, isInner);
         const curX = Math.sin(angle) * curR;
         const curZ = Math.cos(angle) * curR;
 
         const tNext = Math.min(1.0, (k + 0.5) / (numLinks - 1));
-        const nextSag = Math.sin(tNext * Math.PI) * (isInner ? 0.008 : 0.014);
-        const nextY = yTop - tNext * (yTop - yBot);
-        const nextR = rTop - tNext * (rTop - rBot) - nextSag;
+        const { r: nextR, y: nextY } = evalChainPoint(tNext, rTop, yTop, rBot, yBot, isInner);
         const nextX = Math.sin(angle) * nextR;
         const nextZ = Math.cos(angle) * nextR;
 
