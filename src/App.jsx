@@ -9,7 +9,10 @@ import LanguageModal from "./components/LanguageModal";
 import ExitGameModal from "./components/ExitGameModal";
 import SavedGameMatrixModal from "./components/SavedGames/SavedGameMatrixModal";
 import ModalDialog from "./components/ModalDialog";
-import PuttingMinigameScreen from "./components/PuttingMinigame/PuttingMinigameScreen";
+
+const PuttingMinigameScreen = React.lazy(
+  () => import("./components/PuttingMinigame/PuttingMinigameScreen")
+);
 
 import {
   LOCAL_STORAGE_KEY,
@@ -377,11 +380,19 @@ export default function App() {
       )}
 
       {currentScreen === "putting" && (
-        <PuttingMinigameScreen
-          onExit={() => setCurrentScreen("setup")}
-          distanceUnit={distanceUnit}
-          t={t}
-        />
+        <React.Suspense
+          fallback={
+            <div className="putting-screen-container" style={{ justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+              <span style={{ color: "var(--muted)", fontWeight: 600 }}>Loading 3D Putting Range...</span>
+            </div>
+          }
+        >
+          <PuttingMinigameScreen
+            onExit={() => setCurrentScreen("setup")}
+            distanceUnit={distanceUnit}
+            t={t}
+          />
+        </React.Suspense>
       )}
 
       {currentScreen === "course_selection" && (

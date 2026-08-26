@@ -1,0 +1,842 @@
+import React, { useRef, useEffect, useState, useCallback } from "react";
+import * as THREE from "three";
+
+/**
+ * High-Performance WebGL 3D Disc Golf Putting Engine (Three.js)
+ * Features:
+ * - Full 3D perspective camera with realistic depth and lighting
+ * - 3D Disc Golf Basket with Top Band, Double Chains, Tray, and Stand
+ * - 3D Aerodynamic Disc Flight (Lift, Drag, Hyzer/Anhyzer Curvature & Fade)
+ * - 3D Dynamic Wind particles & wind vector simulation
+ * - Real-time gesture dragline showing stroke curvature
+ * - Chain rattle & collision detection in 3D space
+ */
+export default function PuttingCanvas3D({
+  wind = { speed: 4, angleDeg: 45, x: 2.8, z: 2.8 },
+  distanceMeters = 8.0,
+  onPuttResult,
+  streak = 0,
+  t = (k, d) => d || k
+}) {
+  const mountRef = useRef(null);
+  const dragOverlayRef = useRef(null);
+
+  // Drag Gesture tracking state
+  const dragRef = useRef({
+    isDragging: false,
+    trail: [], // array of { x, y, time }
+    tiltDeg: 0,
+    currentPos: null
+  });
+
+  // 3D Engine Objects Ref
+  const engineRef = useRef({
+    scene: null,
+    camera: null,
+    renderer: null,
+    basketGroup: null,
+    discMesh: null,
+    windParticles: null,
+    chainsMeshes: [],
+    state: "ready", // 'ready' | 'flying' | 'chains' | 'dropped' | 'missed'
+    physics: {
+      pos: new THREE.Vector3(0, 0.72, 1.2),
+      vel: new THREE.Vector3(0, 0, 0),
+      rot: new THREE.Euler(0, 0, 0, "YXZ"),
+      tiltDeg: 0,
+      spinRate: 0
+    },
+    basketPos: new THREE.Vector3(0, 0, -distanceMeters),
+    chainShakeTime: 0
+  });
+
+  const [tiltFeedback, setTiltFeedback] = useState(0);
+  const [flightStatus, setFlightStatus] = useState("ready");
+  const [resultBanner, setResultBanner] = useState(null);
+
+  // Reset Disc in 3D space
+  const resetDiscToTee = useCallback(() => {
+    const eng = engineRef.current;
+    eng.state = "ready";
+    eng.chainShakeTime = 0;
+    eng.physics.pos.set(0, 0.72, 1.2);
+    eng.physics.vel.set(0, 0, 0);
+    eng.physics.rot.set(0, 0, 0);
+    eng.physics.tiltDeg = 0;
+    eng.physics.spinRate = 0;
+
+    if (eng.discMesh) {
+      eng.discMesh.position.copy(eng.physics.pos);
+      eng.discMesh.rotation.set(0.12, 0, 0); // Slight natural nose tilt
+      eng.discMesh.scale.set(1, 1, 1);
+    }
+
+    setFlightStatus("ready");
+    setResultBanner(null);
+    setTiltFeedback(0);
+  }, []);
+
+  // Update basket distance in 3D space
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (eng.basketGroup) {
+      eng.basketPos.set(0, 0, -distanceMeters);
+      eng.basketGroup.position.set(0, 0, -distanceMeters);
+    }
+    resetDiscToTee();
+  }, [distanceMeters, resetDiscToTee]);
+
+  // Main Three.js Scene Setup & Render Loop
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 640;
+    const height = container.clientHeight || 560;
+
+    // 1. Scene & Camera
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e1713);
+    scene.fog = new THREE.FogExp2(0x0e1713, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 80);
+    // Position camera behind and above the disc looking down the fairway
+    camera.position.set(0, 1.35, 2.7);
+    camera.lookAt(0, 0.9, -distanceMeters);
+
+    // 2. WebGL Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // 3. Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffaed, 1.8);
+    sunLight.position.set(6, 14, 8);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 35;
+    sunLight.shadow.camera.left = -6;
+    sunLight.shadow.camera.right = 6;
+    sunLight.shadow.camera.top = 6;
+    sunLight.shadow.camera.bottom = -15;
+    scene.add(sunLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x708595, 0x16241a, 0.6);
+    scene.add(hemiLight);
+
+    // 4. Fairway Ground & Distance Circles
+    const groundGeo = new THREE.PlaneGeometry(24, 40);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x142018,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.position.set(0, 0, -10);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    // Center Aiming Guide Line
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.005, 1.8),
+      new THREE.Vector3(0, 0.005, -20)
+    ]);
+    const lineMat = new THREE.LineDashedMaterial({
+      color: 0xf97316,
+      dashSize: 0.4,
+      gapSize: 0.4,
+      opacity: 0.25,
+      transparent: true
+    });
+    const fairwayLine = new THREE.Line(lineGeo, lineMat);
+    fairwayLine.computeLineDistances();
+    scene.add(fairwayLine);
+
+    // Distance Rings (4m, 6m, 8m, 10m, 12m)
+    [4, 6, 8, 10, 12].forEach((dist) => {
+      const ringGeo = new THREE.RingGeometry(1.6, 1.63, 48);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: dist === Math.round(distanceMeters) ? 0xf97316 : 0x3a4f40,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: dist === Math.round(distanceMeters) ? 0.65 : 0.25
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = -Math.PI / 2;
+      ringMesh.position.set(0, 0.008, -dist);
+      scene.add(ringMesh);
+    });
+
+    // 5. Build 3D Disc Golf Basket
+    const basketGroup = buildBasket3D();
+    basketGroup.position.set(0, 0, -distanceMeters);
+    scene.add(basketGroup);
+
+    // Collect chain meshes for hit vibration
+    const chainsMeshes = [];
+    basketGroup.traverse((child) => {
+      if (child.name === "chainLink") {
+        chainsMeshes.push(child);
+      }
+    });
+
+    // 6. Build 3D Putter Disc
+    const discMesh = buildDisc3D();
+    discMesh.position.set(0, 0.72, 1.2);
+    discMesh.rotation.set(0.12, 0, 0);
+    scene.add(discMesh);
+
+    // 7. 3D Wind Floating Streamers / Particles
+    const windParticles = buildWindStreamers3D(scene);
+
+    // Save references
+    engineRef.current = {
+      scene,
+      camera,
+      renderer,
+      basketGroup,
+      discMesh,
+      windParticles,
+      chainsMeshes,
+      state: "ready",
+      physics: {
+        pos: new THREE.Vector3(0, 0.72, 1.2),
+        vel: new THREE.Vector3(0, 0, 0),
+        rot: new THREE.Euler(0, 0, 0, "YXZ"),
+        tiltDeg: 0,
+        spinRate: 0
+      },
+      basketPos: new THREE.Vector3(0, 0, -distanceMeters),
+      chainShakeTime: 0
+    };
+
+    // Handle Resize
+    const handleResize = () => {
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth || 640;
+      const h = container.clientHeight || 560;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener("resize", handleResize);
+
+    // 8. Main 60 FPS Animation & Physics Loop
+    let animationFrameId;
+    let lastTime = performance.now();
+
+    const animate = (now) => {
+      const dtMs = Math.min(32, now - lastTime);
+      const dt = dtMs / 1000;
+      lastTime = now;
+
+      // Update 3D Wind Particles
+      updateWindParticles3D(windParticles, wind, dt);
+
+      // Update 3D Disc Physics
+      updatePhysics3D(dt);
+
+      // Render 3D Scene
+      renderer.render(scene, camera);
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener("resize", handleResize);
+      if (renderer.domElement && renderer.domElement.parentNode) {
+        renderer.domElement.parentNode.removeChild(renderer.domElement);
+      }
+      renderer.dispose();
+    };
+  }, []);
+
+  // Helper: Build Simple, Pretty 3D Disc Golf Basket
+  const buildBasket3D = () => {
+    const group = new THREE.Group();
+
+    // Materials
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: 0x8e9aaf,
+      metalness: 0.8,
+      roughness: 0.3
+    });
+
+    const bandMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15, // Disc golf high-vis yellow band
+      roughness: 0.35,
+      metalness: 0.15
+    });
+
+    const cageMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      metalness: 0.7,
+      roughness: 0.4
+    });
+
+    const chainMat = new THREE.MeshStandardMaterial({
+      color: 0xd1d5db,
+      metalness: 0.85,
+      roughness: 0.25
+    });
+
+    // 1. Center Pole
+    const poleGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.45, 16);
+    const poleMesh = new THREE.Mesh(poleGeo, metalMat);
+    poleMesh.position.y = 0.725;
+    poleMesh.castShadow = true;
+    group.add(poleMesh);
+
+    // 2. Base Stand
+    const baseGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.03, 24);
+    const baseMesh = new THREE.Mesh(baseGeo, metalMat);
+    baseMesh.position.y = 0.015;
+    baseMesh.receiveShadow = true;
+    group.add(baseMesh);
+
+    // 3. Basket Tray / Cage (Target Zone)
+    const trayHeight = 0.22;
+    const trayGeo = new THREE.CylinderGeometry(0.35, 0.26, trayHeight, 24, 1, true);
+    const trayMesh = new THREE.Mesh(trayGeo, cageMat);
+    trayMesh.position.y = 0.73;
+    trayMesh.castShadow = true;
+    group.add(trayMesh);
+
+    // Tray Bottom Grid
+    const trayBottomGeo = new THREE.CircleGeometry(0.26, 24);
+    const trayBottomMesh = new THREE.Mesh(trayBottomGeo, cageMat);
+    trayBottomMesh.rotation.x = -Math.PI / 2;
+    trayBottomMesh.position.y = 0.62;
+    group.add(trayBottomMesh);
+
+    // 4. Top Deflector Yellow Band
+    const bandHeight = 0.11;
+    const bandGeo = new THREE.CylinderGeometry(0.32, 0.32, bandHeight, 24, 1, false);
+    const bandMesh = new THREE.Mesh(bandGeo, bandMat);
+    bandMesh.position.y = 1.38;
+    bandMesh.castShadow = true;
+    group.add(bandMesh);
+
+    // Top Cap
+    const topCapGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.02, 24);
+    const topCapMesh = new THREE.Mesh(topCapGeo, bandMat);
+    topCapMesh.position.y = 1.435;
+    group.add(topCapMesh);
+
+    // 5. Hanging Chains (Outer and Inner Rings)
+    const chainHeight = 0.48;
+    const outerChainsCount = 12;
+    const innerChainsCount = 6;
+
+    // Outer Chain Ring
+    for (let i = 0; i < outerChainsCount; i++) {
+      const angle = (i / outerChainsCount) * Math.PI * 2;
+      const rTop = 0.26;
+      const rBottom = 0.12;
+
+      const chainGeo = new THREE.CylinderGeometry(0.007, 0.007, chainHeight, 6);
+      const chainMesh = new THREE.Mesh(chainGeo, chainMat);
+      chainMesh.name = "chainLink";
+      chainMesh.castShadow = true;
+
+      // Position slanted inwards towards bottom
+      const xTop = Math.sin(angle) * rTop;
+      const zTop = Math.cos(angle) * rTop;
+      const xBottom = Math.sin(angle) * rBottom;
+      const zBottom = Math.cos(angle) * rBottom;
+
+      chainMesh.position.set((xTop + xBottom) / 2, 1.08, (zTop + zBottom) / 2);
+      chainMesh.lookAt(xBottom, 0.84, zBottom);
+      chainMesh.rotateX(Math.PI / 2);
+      group.add(chainMesh);
+    }
+
+    // Inner Chain Ring
+    for (let i = 0; i < innerChainsCount; i++) {
+      const angle = (i / innerChainsCount) * Math.PI * 2;
+      const r = 0.14;
+
+      const chainGeo = new THREE.CylinderGeometry(0.006, 0.006, chainHeight * 0.9, 6);
+      const chainMesh = new THREE.Mesh(chainGeo, chainMat);
+      chainMesh.name = "chainLink";
+      chainMesh.castShadow = true;
+
+      chainMesh.position.set(Math.sin(angle) * r, 1.09, Math.cos(angle) * r);
+      group.add(chainMesh);
+    }
+
+    return group;
+  };
+
+  // Helper: Build 3D Putter Disc
+  const buildDisc3D = () => {
+    const group = new THREE.Group();
+
+    // Putter Outer Bevel + Dome
+    const discGeo = new THREE.CylinderGeometry(0.12, 0.128, 0.022, 32);
+    const discMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316, // Vibrant orange putter
+      roughness: 0.35,
+      metalness: 0.1
+    });
+    const discMesh = new THREE.Mesh(discGeo, discMat);
+    discMesh.castShadow = true;
+    group.add(discMesh);
+
+    // Inner Stamp Ring
+    const stampGeo = new THREE.RingGeometry(0.03, 0.08, 32);
+    const stampMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.8
+    });
+    const stampMesh = new THREE.Mesh(stampGeo, stampMat);
+    stampMesh.rotation.x = -Math.PI / 2;
+    stampMesh.position.y = 0.012;
+    group.add(stampMesh);
+
+    return group;
+  };
+
+  // Helper: Build 3D Wind Floating Streamers
+  const buildWindStreamers3D = (scene) => {
+    const count = 40;
+    const positions = new Float32Array(count * 6); // 2 vertices per line
+    const colors = new Float32Array(count * 6);
+
+    for (let i = 0; i < count; i++) {
+      const x = (Math.random() - 0.5) * 14;
+      const y = 0.3 + Math.random() * 2.5;
+      const z = 1.0 - Math.random() * 16;
+
+      positions[i * 6 + 0] = x;
+      positions[i * 6 + 1] = y;
+      positions[i * 6 + 2] = z;
+
+      positions[i * 6 + 3] = x + 0.3;
+      positions[i * 6 + 4] = y;
+      positions[i * 6 + 5] = z - 0.4;
+
+      // Subtle ice-blue color
+      for (let j = 0; j < 2; j++) {
+        colors[i * 6 + j * 3 + 0] = 0.7;
+        colors[i * 6 + j * 3 + 1] = 0.85;
+        colors[i * 6 + j * 3 + 2] = 1.0;
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.28
+    });
+
+    const lines = new THREE.LineSegments(geo, mat);
+    scene.add(lines);
+    return lines;
+  };
+
+  // Helper: Update 3D Wind Streamers Position
+  const updateWindParticles3D = (lines, wind, dt) => {
+    if (!lines || !wind) return;
+    const positions = lines.geometry.attributes.position.array;
+    const count = positions.length / 6;
+
+    // Wind vector in 3D: wx is X (sideways), wz is -Z (forward/back)
+    const wx = (wind.x || 0) * dt;
+    const wz = -(wind.z || 0) * dt;
+
+    for (let i = 0; i < count; i++) {
+      const idx = i * 6;
+      positions[idx + 0] += wx;
+      positions[idx + 2] += wz;
+
+      positions[idx + 3] += wx;
+      positions[idx + 5] += wz;
+
+      // Wrap around bounds
+      if (positions[idx + 0] > 7) {
+        positions[idx + 0] -= 14;
+        positions[idx + 3] -= 14;
+      } else if (positions[idx + 0] < -7) {
+        positions[idx + 0] += 14;
+        positions[idx + 3] += 14;
+      }
+
+      if (positions[idx + 2] < -18) {
+        positions[idx + 2] += 20;
+        positions[idx + 5] += 20;
+      } else if (positions[idx + 2] > 3) {
+        positions[idx + 2] -= 20;
+        positions[idx + 5] -= 20;
+      }
+    }
+
+    lines.geometry.attributes.position.needsUpdate = true;
+  };
+
+  // 3D Aerodynamics & Flight Physics
+  const updatePhysics3D = (dt) => {
+    const eng = engineRef.current;
+    if (!eng || (eng.state !== "flying" && eng.state !== "chains")) return;
+
+    const p = eng.physics;
+    const disc = eng.discMesh;
+    const bPos = eng.basketPos;
+
+    // Animate Chain vibration upon hit
+    if (eng.chainShakeTime > 0) {
+      eng.chainShakeTime -= dt * 2.5;
+      const shake = Math.sin(eng.chainShakeTime * 28) * (eng.chainShakeTime * 0.04);
+      eng.chainsMeshes.forEach((cm, i) => {
+        cm.position.x += (i % 2 === 0 ? shake : -shake) * 0.2;
+      });
+    }
+
+    if (eng.state === "flying") {
+      // 1. Aerodynamic Airspeed relative to 3D Wind
+      const relVx = p.vel.x - (wind.x || 0) * 0.5;
+      const relVz = p.vel.z - -(wind.z || 0) * 0.5;
+      const airspeed = Math.sqrt(relVx * relVx + relVz * relVz);
+
+      // 2. 3D Lift & Gravity
+      const liftAcc = Math.min(13.0, airspeed * 1.6);
+      const gravAcc = -9.81;
+      const rollRad = (p.tiltDeg * Math.PI) / 180;
+
+      // Vertical acceleration
+      p.vel.y += (gravAcc + liftAcc * Math.cos(rollRad)) * dt;
+
+      // 3. 3D Curved Lateral Force from Tilt Angle (Hyzer / Anhyzer)
+      // Hyzer (negative roll) tilts left -> pushes disc into a leftward arc
+      // Anhyzer (positive roll) tilts right -> pushes disc into a rightward arc
+      const lateralTiltForce = Math.sin(rollRad) * airspeed * 0.85;
+
+      // 4. Low-Speed Gyroscopic Fade
+      // As forward speed drops below 6.5 m/s, putter naturally fades left (-X for RHBH)
+      const fadeForce = airspeed < 6.5 ? -(6.5 - airspeed) * 0.45 : 0;
+
+      p.vel.x += (lateralTiltForce + fadeForce + (wind.x || 0) * 0.35) * dt;
+
+      // 5. Aerodynamic Drag slows forward velocity
+      const dragFactor = 0.18;
+      p.vel.z += -p.vel.z * dragFactor * dt; // vel.z is negative (forward)
+
+      // Update 3D Position
+      p.pos.x += p.vel.x * dt;
+      p.pos.y += p.vel.y * dt;
+      p.pos.z += p.vel.z * dt;
+
+      // Spin rotation around disc vertical axis
+      p.rot.y += p.spinRate * dt;
+
+      // Update 3D Disc Mesh
+      disc.position.copy(p.pos);
+      disc.rotation.set(0.08, p.rot.y, -rollRad);
+
+      // 6. 3D Collision Detection with Basket (Target Zone)
+      const distToBasketZ = Math.abs(p.pos.z - bPos.z);
+      if (distToBasketZ <= 0.38) {
+        const dx = Math.abs(p.pos.x - bPos.x);
+        const dy = p.pos.y;
+
+        // Condition A: 3D Chains Catch!
+        if (dx <= 0.32 && dy >= 0.82 && dy <= 1.36) {
+          eng.state = "chains";
+          eng.chainShakeTime = 1.0;
+          p.vel.set(p.vel.x * 0.1, -1.1, p.vel.z * 0.1);
+          handlePuttSuccess("CHAINS", t("chainsMadePutt", "Chains! In the basket!"));
+          return;
+        }
+
+        // Condition B: Direct Drop into Tray
+        if (dx <= 0.35 && dy >= 0.62 && dy <= 0.82) {
+          eng.state = "chains";
+          eng.chainShakeTime = 0.5;
+          p.vel.set(0, -0.6, 0);
+          handlePuttSuccess("TRAY", t("trayMadePutt", "Solid tray hit! Made putt!"));
+          return;
+        }
+
+        // Condition C: Top Deflector Yellow Band Hit (Ricochet)
+        if (dx <= 0.36 && dy > 1.36 && dy <= 1.48) {
+          eng.state = "missed";
+          eng.chainShakeTime = 0.4;
+          p.vel.set(p.pos.x > 0 ? 2.0 : -2.0, 1.8, p.vel.z * -0.2);
+          handlePuttMiss("BAND", t("bandClankMiss", "Band hit! Clank!"));
+          return;
+        }
+      }
+
+      // Check Ground Hit / Miss Past Basket
+      if (p.pos.y <= 0.05) {
+        p.pos.y = 0.05;
+        disc.position.y = 0.05;
+        eng.state = "missed";
+        if (p.pos.z > bPos.z + 0.5) {
+          handlePuttMiss("SHORT", t("shortMiss", "Short of the basket!"));
+        } else {
+          handlePuttMiss("GROUND", t("groundMiss", "Hit the ground!"));
+        }
+      } else if (p.pos.z < bPos.z - 3.0) {
+        eng.state = "missed";
+        handlePuttMiss("LONG", t("longMiss", "Air ball! Went too far!"));
+      }
+    } else if (eng.state === "chains") {
+      // Sinking gently into the basket tray bottom
+      p.pos.y += p.vel.y * dt;
+      if (p.pos.y <= 0.64) {
+        p.pos.y = 0.64;
+        p.vel.set(0, 0, 0);
+        eng.state = "dropped";
+      }
+      disc.position.copy(p.pos);
+    }
+  };
+
+  const handlePuttSuccess = (type, message) => {
+    setFlightStatus("result");
+    setResultBanner({ success: true, type, message });
+    if (onPuttResult) {
+      setTimeout(() => {
+        onPuttResult({ success: true, type, message });
+      }, 1200);
+    }
+  };
+
+  const handlePuttMiss = (type, message) => {
+    setFlightStatus("result");
+    setResultBanner({ success: false, type, message });
+    if (onPuttResult) {
+      setTimeout(() => {
+        onPuttResult({ success: false, type, message });
+      }, 1300);
+    }
+  };
+
+  // Real-Time Gesture Drag & Curvature Tracking
+  const handlePointerDown = (e) => {
+    if (engineRef.current.state !== "ready") return;
+    const overlay = dragOverlayRef.current;
+    if (!overlay) return;
+    const rect = overlay.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    dragRef.current = {
+      isDragging: true,
+      trail: [{ x, y, time: performance.now() }],
+      tiltDeg: 0,
+      currentPos: { x, y }
+    };
+    setTiltFeedback(0);
+    drawDraglineOnOverlay();
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragRef.current.isDragging) return;
+    const overlay = dragOverlayRef.current;
+    if (!overlay) return;
+    const rect = overlay.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const now = performance.now();
+
+    const trail = dragRef.current.trail;
+    trail.push({ x, y, time: now });
+
+    if (trail.length > 24) {
+      trail.shift();
+    }
+
+    // Measure Gesture Curvature: Deviation from straight chord line
+    if (trail.length >= 4) {
+      const p0 = trail[0];
+      const pN = trail[trail.length - 1];
+      const dx = pN.x - p0.x;
+      const dy = pN.y - p0.y;
+      const lineLen = Math.sqrt(dx * dx + dy * dy);
+
+      if (lineLen > 25) {
+        let totalDev = 0;
+        const midPoints = trail.slice(1, trail.length - 1);
+        midPoints.forEach((pt) => {
+          // Perpendicular deviation
+          const dev = (dy * pt.x - dx * pt.y + pN.x * p0.y - pN.y * p0.x) / lineLen;
+          totalDev += dev;
+        });
+        const avgDev = totalDev / midPoints.length;
+
+        // Curvature to degrees: left curve = Hyzer (negative), right curve = Anhyzer (positive)
+        const calcTilt = Math.max(-36, Math.min(36, avgDev * 1.65));
+        dragRef.current.tiltDeg = calcTilt;
+        setTiltFeedback(Math.round(calcTilt));
+
+        // Tilt the 3D disc in real time during drag!
+        if (engineRef.current.discMesh) {
+          engineRef.current.discMesh.rotation.z = -(calcTilt * Math.PI) / 180;
+        }
+      }
+    }
+
+    dragRef.current.currentPos = { x, y };
+    drawDraglineOnOverlay();
+  };
+
+  const handlePointerUp = (e) => {
+    if (!dragRef.current.isDragging) return;
+    dragRef.current.isDragging = false;
+    const trail = dragRef.current.trail;
+    clearDraglineOverlay();
+
+    if (trail.length < 2) {
+      resetDiscToTee();
+      return;
+    }
+
+    // Calculate release velocity vector
+    const pStart = trail[Math.max(0, trail.length - 6)];
+    const pEnd = trail[trail.length - 1];
+    const dt = (pEnd.time - pStart.time) / 1000;
+    const dy = pStart.y - pEnd.y; // Upward swipe distance
+    const dx = pEnd.x - pStart.x; // Lateral swipe deviation
+
+    if (dy < 25 || dt <= 0.005) {
+      resetDiscToTee();
+      return;
+    }
+
+    // Velocity Scaling in 3D (m/s)
+    const speedPxPerSec = dy / Math.max(0.04, dt);
+    const forwardSpeedMps = Math.max(5.0, Math.min(14.5, (speedPxPerSec / 110) * 1.55));
+    const lateralSpeedMps = Math.max(-4.2, Math.min(4.2, (dx / Math.max(0.04, dt) / 110) * 1.4));
+    const upwardSpeedMps = Math.max(1.4, Math.min(3.6, forwardSpeedMps * 0.22));
+
+    const finalTilt = dragRef.current.tiltDeg;
+    const eng = engineRef.current;
+
+    // Launch 3D Physics!
+    eng.physics.pos.set(0, 0.72, 1.2);
+    // vel.z is negative in Three.js (forward towards basket)
+    eng.physics.vel.set(lateralSpeedMps, upwardSpeedMps, -forwardSpeedMps);
+    eng.physics.tiltDeg = finalTilt;
+    eng.physics.spinRate = 24.0;
+
+    eng.state = "flying";
+    setFlightStatus("flying");
+  };
+
+  // Draw Glowing Spline Dragline on 2D Overlay
+  const drawDraglineOnOverlay = () => {
+    const canvas = dragOverlayRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const drag = dragRef.current;
+    if (!drag.isDragging || drag.trail.length < 2) return;
+    const pts = drag.trail;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Glow color based on curvature
+    const strokeColor =
+      drag.tiltDeg < -6 ? "#38bdf8" : drag.tiltDeg > 6 ? "#f43f5e" : "var(--accent, #f97316)";
+
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+
+    for (let i = 1; i < pts.length; i++) {
+      const xc = (pts[i - 1].x + pts[i].x) / 2;
+      const yc = (pts[i - 1].y + pts[i].y) / 2;
+      ctx.quadraticCurveTo(pts[i - 1].x, pts[i - 1].y, xc, yc);
+    }
+    ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    ctx.stroke();
+
+    // Release pointer tip
+    const head = pts[pts.length - 1];
+    ctx.fillStyle = strokeColor;
+    ctx.beginPath();
+    ctx.arc(head.x, head.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  };
+
+  const clearDraglineOverlay = () => {
+    const canvas = dragOverlayRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  return (
+    <div className="putting-canvas-container">
+      {/* Three.js WebGL 3D Mount */}
+      <div ref={mountRef} className="putting-three-mount" />
+
+      {/* 2D Gesture & Dragline Overlay */}
+      <canvas
+        ref={dragOverlayRef}
+        width={720}
+        height={560}
+        className="putting-drag-overlay"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => resetDiscToTee()}
+      />
+
+      {/* Tilt Angle Live Indicator */}
+      {dragRef.current.isDragging && (
+        <div className="putting-tilt-indicator">
+          <span className={`tilt-badge ${tiltFeedback < -6 ? "hyzer" : tiltFeedback > 6 ? "anhyzer" : "flat"}`}>
+            {tiltFeedback < -6
+              ? `◨ ${t("hyzer", "Hyzer")} (${Math.abs(tiltFeedback)}°)`
+              : tiltFeedback > 6
+              ? `◧ ${t("anhyzer", "Anhyzer")} (${tiltFeedback}°)`
+              : `▬ ${t("flatPutt", "Flat / Straight")}`}
+          </span>
+        </div>
+      )}
+
+      {/* Result Outcome Toast Banner */}
+      {resultBanner && (
+        <div className={`putting-result-banner ${resultBanner.success ? "success" : "miss"}`}>
+          <span className="banner-title">
+            {resultBanner.success ? `✓ ${resultBanner.message}` : `✕ ${resultBanner.message}`}
+          </span>
+        </div>
+      )}
+
+      {/* Ready Swipe Hint Prompt */}
+      {flightStatus === "ready" && !dragRef.current.isDragging && (
+        <div className="putting-swipe-hint">
+          <span className="swipe-arrow-anim">↑</span>
+          <span>{t("swipeToPuttHint", "Swipe up to putt • Curve gesture for 3D Hyzer / Anhyzer")}</span>
+        </div>
+      )}
+    </div>
+  );
+}

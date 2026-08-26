@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import PuttingCanvas from "./PuttingCanvas";
+import PuttingCanvas3D from "./PuttingCanvas3D";
 import { ExitIcon } from "../icons/Icons";
 
 const HIGH_SCORE_KEY = "discis_putting_highscore";
@@ -171,7 +171,7 @@ export default function PuttingMinigameScreen({
 
       {/* Main Interactive Putting Field */}
       <div className="putting-field-wrapper">
-        <PuttingCanvas
+        <PuttingCanvas3D
           wind={wind}
           distanceMeters={distanceMeters}
           onPuttResult={handlePuttResult}
