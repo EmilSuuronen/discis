@@ -1341,29 +1341,32 @@ td.score-triple-plus {
 .game-keypad-card {
     flex: 0 0 auto;
     margin: 0 !important;
-    padding: 10px 12px 14px 12px;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) 10px;
     background: var(--card);
     border-radius: 0 !important;
     border: none;
     border-top: 1px solid var(--card-border);
     z-index: 50;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
-.keypad-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-}
-
+.keypad-grid,
 .keypad-grid.relative-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .key {
-    padding: 12px 0;
-    min-height: 48px;
+    min-width: 0;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 0;
+    min-height: 44px;
     border-radius: 8px;
     border: 1px solid var(--key-border, var(--card-border));
     border-top: 1px solid var(--key-border-top, var(--muted-light));
@@ -1375,9 +1378,10 @@ td.score-triple-plus {
     cursor: pointer;
     color: var(--text);
     position: relative;
-    box-shadow: 0 3px 0 var(--key-shadow, #000);
+    box-shadow: 0 2px 0 var(--key-shadow, #000);
     transition: transform 0.08s ease, background-color 0.12s, box-shadow 0.08s;
     user-select: none;
+    overflow: hidden;
 }
 
 .key-relative {
@@ -1385,18 +1389,18 @@ td.score-triple-plus {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 6px 2px;
-    min-height: 52px;
-    gap: 2px;
+    padding: 5px 2px;
+    min-height: 48px;
+    gap: 1px;
 }
 
 .key-rel-label {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     opacity: 0.85;
-    line-height: 1.1;
+    line-height: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1404,10 +1408,10 @@ td.score-triple-plus {
 }
 
 .key-rel-badge {
-    font-size: 1.05rem;
+    font-size: 1.15rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    line-height: 1;
+    line-height: 1.1;
 }
 
 .key-hio {
@@ -1425,13 +1429,16 @@ td.score-triple-plus {
 .key-bogey {
     color: #fb923c;
 }
-.key-double {
+.key-double,
+.key-double-bogey {
     color: #f87171;
 }
-.key-triple {
+.key-triple,
+.key-triple-bogey {
     color: #ef4444;
 }
-.key-custom {
+.key-custom,
+.key-custom-btn {
     color: var(--accent);
 }
 
@@ -1446,7 +1453,7 @@ td.score-triple-plus {
     background: var(--accent);
     color: var(--accent-text) !important;
     border-color: var(--accent);
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.6);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
 }
 
 .key.active .key-rel-label,
@@ -1523,6 +1530,43 @@ td.score-triple-plus {
 .btn-next-action:active {
     transform: translateY(2px);
     box-shadow: 0 1px 0 var(--key-shadow, #000);
+}
+
+@media (max-width: 480px) {
+    .game-keypad-card {
+        padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+    }
+    .keypad-grid,
+    .keypad-grid.relative-grid {
+        gap: 4px;
+    }
+    .key {
+        padding: 6px 0;
+        min-height: 40px;
+    }
+    .key-relative {
+        min-height: 44px;
+        padding: 4px 1px;
+    }
+    .key-rel-label {
+        font-size: 0.58rem;
+    }
+    .key-rel-badge {
+        font-size: 1.05rem;
+    }
+    .keypad-bottom-row {
+        margin-top: 6px;
+        gap: 4px;
+    }
+    .btn-stepper {
+        min-width: 44px;
+        height: 42px;
+        font-size: 1.25rem;
+    }
+    .btn-next-action {
+        height: 42px;
+        font-size: 0.9rem;
+    }
 }
 
 /* Custom Score Modal (+4 .. +12 3x3 Grid) */

@@ -79,7 +79,7 @@ export const RELATIVE_SCORE_BUTTONS = [
   { id: "bogey", val: 1, diff: 1, labelKey: "scoreBogey", badge: "+1", className: "key-bogey" },
   { id: "doubleBogey", val: 2, diff: 2, labelKey: "scoreDoubleBogey", badge: "+2", className: "key-double-bogey" },
   { id: "tripleBogey", val: 3, diff: 3, labelKey: "scoreTripleBogey", badge: "+3", className: "key-triple-bogey" },
-  { id: "custom", val: "CUSTOM", isCustom: true, labelKey: "scoreCustom", badge: "+4..12", className: "key-custom-btn" }
+  { id: "custom", val: "CUSTOM", isCustom: true, labelKey: "scoreCustom", badge: "+4", className: "key-custom-btn" }
 ];
 
 // Custom 3x3 Grid values for +4 to +12
