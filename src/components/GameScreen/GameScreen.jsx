@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import ScorecardModal from "./ScorecardModal";
 import EndGameModal from "./EndGameModal";
-import { ExitIcon, ScorecardIcon, UndoIcon } from "../icons/Icons";
+import { ExitIcon, ScorecardIcon } from "../icons/Icons";
 import {
   calculatePlayerStats,
   formatScoreVsPar,
@@ -16,7 +16,7 @@ export default function GameScreen({
   distanceUnit = "m",
   t
 }) {
-  const { course, players, currentHoleIndex = 0, history = [] } = activeGame;
+  const { course, players, currentHoleIndex = 0 } = activeGame;
 
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
   const holes = course.holes || [];
@@ -54,12 +54,6 @@ export default function GameScreen({
   const handleSetScore = (scoreValue, autoAdvance = true) => {
     const val = Math.max(1, Math.min(20, parseInt(scoreValue, 10)));
 
-    const previousSnapshot = {
-      currentHoleIndex,
-      activePlayerIndex,
-      players: JSON.parse(JSON.stringify(players))
-    };
-
     const nextPlayers = players.map((p, idx) => {
       if (idx === activePlayerIndex) {
         const nextScores = [...p.scores];
@@ -71,8 +65,7 @@ export default function GameScreen({
 
     onUpdateGame({
       ...activeGame,
-      players: nextPlayers,
-      history: [...history, previousSnapshot].slice(-30)
+      players: nextPlayers
     });
 
     if (autoAdvance) {
@@ -93,21 +86,6 @@ export default function GameScreen({
     const current = isCurrentScoreSet ? activeHoleScore : 3;
     const nextVal = Math.max(1, Math.min(20, current + delta));
     handleSetScore(nextVal, false);
-  };
-
-  // Undo last action
-  const handleUndo = () => {
-    if (history.length === 0) return;
-    const lastState = history[history.length - 1];
-    const newHistory = history.slice(0, -1);
-
-    onUpdateGame({
-      ...activeGame,
-      players: lastState.players,
-      currentHoleIndex: lastState.currentHoleIndex,
-      history: newHistory
-    });
-    setActivePlayerIndex(lastState.activePlayerIndex);
   };
 
   // Hole Navigation
@@ -338,7 +316,7 @@ export default function GameScreen({
           })}
         </div>
 
-        {/* Bottom Actions Row: Stepper, Undo, and Next Action */}
+        {/* Bottom Actions Row: Stepper and Next Action */}
         <div className="keypad-bottom-row">
           <button
             type="button"
@@ -357,15 +335,6 @@ export default function GameScreen({
             aria-label="Increase throws"
           >
             +
-          </button>
-          <button
-            type="button"
-            className="btn-undo"
-            onClick={handleUndo}
-            disabled={history.length === 0}
-            title={getT("undoBtn", {}, "Undo")}
-          >
-            <UndoIcon size={16} /> {getT("undoBtn", {}, "Undo")}
           </button>
 
           {allScoredCurrentHole ? (

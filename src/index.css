@@ -1303,11 +1303,11 @@ body.in-game .game-screen,
     border: 1px solid var(--btn-subtle-border);
     background: var(--btn-subtle);
     color: var(--text);
-    min-width: 44px;
-    height: 44px;
+    min-width: 52px;
+    height: 46px;
     border-radius: 8px;
     font-family: 'Outfit', sans-serif;
-    font-size: 1.3rem;
+    font-size: 1.4rem;
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -1323,44 +1323,10 @@ body.in-game .game-screen,
     box-shadow: 0 1px 0 var(--key-shadow, #000);
 }
 
-.btn-undo {
-    appearance: none;
-    border: 1px solid var(--btn-subtle-border);
-    background: var(--btn-subtle);
-    color: var(--text);
-    padding: 0 12px;
-    height: 44px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    box-shadow: 0 3px 0 var(--key-shadow, #000);
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
-    user-select: none;
-}
-
-.btn-undo:hover:not(:disabled) {
-    border-color: var(--muted);
-}
-
-.btn-undo:active:not(:disabled) {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 var(--key-shadow, #000);
-}
-
-.btn-undo:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-    box-shadow: none;
-}
-
 .btn-next-action {
     appearance: none;
     flex: 1;
-    height: 44px;
+    height: 46px;
     border-radius: 8px;
     font-family: 'Outfit', sans-serif;
     font-size: 0.95rem;
