@@ -1,5 +1,5 @@
 import React from "react";
-import { formatScoreVsPar, getScoreType } from "../../utils/discGolfLogic";
+import { formatScoreVsPar } from "../../utils/discGolfLogic";
 
 export default function ScorecardModal({
   isOpen,
@@ -15,15 +15,10 @@ export default function ScorecardModal({
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
   const holes = course.holes || [];
   const holeCount = holes.length;
-
-  const totalCoursePar = holes.reduce((acc, h) => acc + h.par, 0);
+  const hasParTotal = typeof course.parTotal === "number" && course.parTotal > 0;
 
   // Split holes into Front 9 and Back 9 if 18 holes
   const is18Holes = holeCount === 18;
-  const front9Holes = holes.slice(0, 9);
-  const back9Holes = holes.slice(9, 18);
-  const parOut = front9Holes.reduce((acc, h) => acc + h.par, 0);
-  const parIn = back9Holes.reduce((acc, h) => acc + h.par, 0);
 
   const getCellScore = (player, holeIdx) => {
     const score = player.scores[holeIdx];
@@ -31,21 +26,6 @@ export default function ScorecardModal({
       return "-";
     }
     return score;
-  };
-
-  const getCellStyle = (player, holeIdx) => {
-    const score = player.scores[holeIdx];
-    const hole = holes[holeIdx];
-    if (typeof score !== "number" || isNaN(score) || score <= 0 || !hole) {
-      return {};
-    }
-    const scoreType = getScoreType(score, hole.par);
-    if (!scoreType) return {};
-    return {
-      backgroundColor: scoreType.bg,
-      color: scoreType.color,
-      fontWeight: 800
-    };
   };
 
   const calculateSubtotal = (player, startIdx, endIdx) => {
@@ -66,19 +46,10 @@ export default function ScorecardModal({
   };
 
   const calculateTotalVsPar = (player) => {
-    let totalThrows = 0;
-    let totalPar = 0;
-    let count = 0;
-    holes.forEach((h, idx) => {
-      const s = player.scores[idx];
-      if (typeof s === "number" && s > 0) {
-        totalThrows += s;
-        totalPar += h.par;
-        count++;
-      }
-    });
-    if (count === 0) return "-";
-    return formatScoreVsPar(totalThrows - totalPar);
+    if (!hasParTotal) return "-";
+    const total = calculateTotalThrows(player);
+    if (typeof total !== "number") return "-";
+    return formatScoreVsPar(total - course.parTotal);
   };
 
   return (
@@ -94,7 +65,8 @@ export default function ScorecardModal({
           <div>
             <h2>{getT("scorecardTitle", {}, "Scorecard")}</h2>
             <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-              {course.name} ({holeCount} {getT("holesCount", { count: holeCount }, "holes")}, Par {totalCoursePar})
+              {course.name} ({holeCount} {getT("holesCount", { count: holeCount }, "holes")}
+              {hasParTotal ? `, Par ${course.parTotal}` : ""})
             </span>
           </div>
           <button
@@ -140,22 +112,7 @@ export default function ScorecardModal({
                     </>
                   )}
                   <th className="scorecard-total-col">TOT</th>
-                  <th className="scorecard-total-col">+/-</th>
-                </tr>
-                {/* Par Row */}
-                <tr style={{ background: "var(--card)", fontWeight: 700, color: "var(--muted)", fontSize: "0.8rem" }}>
-                  <td style={{ textAlign: "left", paddingLeft: "12px" }}>Par</td>
-                  {holes.map((h, idx) => (
-                    <td key={idx}>{h.par}</td>
-                  ))}
-                  {is18Holes && (
-                    <>
-                      <td>{parOut}</td>
-                      <td>{parIn}</td>
-                    </>
-                  )}
-                  <td className="scorecard-total-col">{totalCoursePar}</td>
-                  <td className="scorecard-total-col">E</td>
+                  {hasParTotal && <th className="scorecard-total-col">+/-</th>}
                 </tr>
               </thead>
               <tbody>
@@ -177,14 +134,12 @@ export default function ScorecardModal({
 
                       {holes.map((h, hIdx) => {
                         const cellScore = getCellScore(player, hIdx);
-                        const cellStyle = getCellStyle(player, hIdx);
                         const isCurrentHole = currentHoleIndex === hIdx;
 
                         return (
                           <td
                             key={hIdx}
                             className={`scorecard-cell-interactive ${isCurrentHole ? "active-hole" : ""}`}
-                            style={cellStyle}
                             onClick={() => {
                               onJumpToHole(hIdx);
                               onClose();
@@ -206,20 +161,25 @@ export default function ScorecardModal({
                         </>
                       )}
 
-                      <td className="scorecard-total-col">{totalThrows}</td>
-                      <td
-                        className="scorecard-total-col"
-                        style={{
-                          color:
-                            typeof totalVsPar === "string" && totalVsPar.startsWith("-")
-                              ? "var(--good)"
-                              : typeof totalVsPar === "string" && totalVsPar.startsWith("+")
-                              ? "var(--danger)"
-                              : "inherit"
-                        }}
-                      >
-                        {totalVsPar}
+                      <td className="scorecard-total-col" style={{ fontWeight: 800 }}>
+                        {totalThrows}
                       </td>
+                      {hasParTotal && (
+                        <td
+                          className="scorecard-total-col"
+                          style={{
+                            fontWeight: 800,
+                            color:
+                              typeof totalVsPar === "string" && totalVsPar.startsWith("-")
+                                ? "var(--good)"
+                                : typeof totalVsPar === "string" && totalVsPar.startsWith("+")
+                                ? "var(--danger)"
+                                : "inherit"
+                          }}
+                        >
+                          {totalVsPar}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

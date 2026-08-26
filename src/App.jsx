@@ -165,7 +165,7 @@ export default function App() {
       return;
     }
     const defaultCourse = DEFAULT_FALLBACK_COURSES[0];
-    const holes = createDefaultHoles(18, 3);
+    const holes = createDefaultHoles(18);
     const initialPlayers = setupPlayers.map((p) => ({
       name: p.name.trim() || "Player",
       color: p.color,
@@ -179,7 +179,7 @@ export default function App() {
         name: defaultCourse.name,
         locality: defaultCourse.locality,
         holes,
-        parTotal: 54
+        parTotal: defaultCourse.primary_layout?.par_total || 54
       },
       players: initialPlayers,
       currentHoleIndex: 0,
@@ -194,7 +194,7 @@ export default function App() {
 
   // Start round with selected course
   const handleSelectCourseAndStart = (course) => {
-    const holes = course.holes || createDefaultHoles(course.holesCount || 18, 3);
+    const holes = course.holes || createDefaultHoles(course.holesCount || 18);
     const initialPlayers = setupPlayers.map((p) => ({
       name: p.name.trim() || "Player",
       color: p.color,
@@ -208,7 +208,7 @@ export default function App() {
         name: course.name,
         locality: course.locality,
         holes,
-        parTotal: course.parTotal || holes.reduce((a, b) => a + b.par, 0)
+        parTotal: typeof course.parTotal === "number" ? course.parTotal : (course.primary_layout?.par_total || null)
       },
       players: initialPlayers,
       currentHoleIndex: 0,

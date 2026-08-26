@@ -57,14 +57,13 @@ export default function CourseSelectionScreen({
   // Course Customizer Modal State
   const [selectedCourseForSetup, setSelectedCourseForSetup] = useState(null);
   const [configuredHoleCount, setConfiguredHoleCount] = useState(18);
-  const [configuredPars, setConfiguredPars] = useState([]);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
 
   // Custom Course Builder Modal
   const [isCustomBuilderOpen, setIsCustomBuilderOpen] = useState(false);
   const [newCourseName, setNewCourseName] = useState("");
   const [newCourseHoles, setNewCourseHoles] = useState(18);
-  const [newCourseDefaultPar, setNewCourseDefaultPar] = useState(3);
+  const [newCourseTotalPar, setNewCourseTotalPar] = useState("");
 
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
 
@@ -189,15 +188,23 @@ export default function CourseSelectionScreen({
     const holeCount =
       course.primary_layout?.holes || course.holes || 18;
     setConfiguredHoleCount(holeCount);
-    
-    const defaultPars = Array.from({ length: holeCount }, () => 3);
-    setConfiguredPars(defaultPars);
     setIsConfigModalOpen(true);
   };
 
   // Start Round with configured course
-  const handleStartRound = (course, holesCount, pars) => {
-    const finalHoles = createDefaultHoles(holesCount, 3, pars);
+  const handleStartRound = (course, holesCount) => {
+    const finalHoles = createDefaultHoles(holesCount);
+
+    let parTotal = null;
+    if (typeof course.parTotal === "number") {
+      parTotal = course.parTotal;
+    } else if (typeof course.primary_layout?.par_total === "number") {
+      const defaultCourseHoles = course.primary_layout?.holes || course.holes;
+      if (holesCount === defaultCourseHoles) {
+        parTotal = course.primary_layout.par_total;
+      }
+    }
+
     const finalizedCourse = {
       id: course.id || `custom_${Date.now()}`,
       name: course.name || "Disc Golf Course",
@@ -205,7 +212,7 @@ export default function CourseSelectionScreen({
       country_code: course.country_code || "",
       holesCount: holesCount,
       holes: finalHoles,
-      parTotal: finalHoles.reduce((acc, h) => acc + h.par, 0),
+      parTotal: parTotal,
       attributes: course.attributes || null
     };
 
@@ -228,8 +235,7 @@ export default function CourseSelectionScreen({
   const handleSaveCustomCourse = () => {
     if (!newCourseName.trim()) return;
     const holeCount = Math.max(1, Math.min(36, parseInt(newCourseHoles, 10) || 18));
-    const defPar = Math.max(2, Math.min(6, parseInt(newCourseDefaultPar, 10) || 3));
-    const pars = Array.from({ length: holeCount }, () => defPar);
+    const customPar = newCourseTotalPar ? parseInt(newCourseTotalPar, 10) : null;
 
     const customObj = {
       id: `custom_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
@@ -242,7 +248,7 @@ export default function CourseSelectionScreen({
       primary_layout: {
         name: "Custom Layout",
         holes: holeCount,
-        par_total: holeCount * defPar
+        par_total: customPar
       },
       attributes: {
         baskets_permanent: true,
@@ -260,7 +266,8 @@ export default function CourseSelectionScreen({
 
     setIsCustomBuilderOpen(false);
     setNewCourseName("");
-    handleStartRound(customObj, holeCount, pars);
+    setNewCourseTotalPar("");
+    handleStartRound(customObj, holeCount);
   };
 
   return (
@@ -450,7 +457,7 @@ export default function CourseSelectionScreen({
               const holesCount =
                 course.primary_layout?.holes || course.holes || 18;
               const parTotal =
-                course.primary_layout?.par_total || holesCount * 3;
+                course.parTotal || course.primary_layout?.par_total || null;
               const lengthM = course.primary_layout?.length_meters;
               const lengthFt = lengthM ? Math.round(lengthM * 3.28084) : null;
 
@@ -502,9 +509,11 @@ export default function CourseSelectionScreen({
                     <span className="metric-pill highlight">
                       {getT("holesCount", { count: holesCount }, `${holesCount} holes`)}
                     </span>
-                    <span className="metric-pill">
-                      {getT("parTotal", { par: parTotal }, `Par ${parTotal}`)}
-                    </span>
+                    {parTotal && (
+                      <span className="metric-pill">
+                        {getT("parTotal", { par: parTotal }, `Par ${parTotal}`)}
+                      </span>
+                    )}
                     {lengthM && (
                       <span className="metric-pill">
                         {distanceUnit === "ft" ? getT("lengthFeet", { len: lengthFt }, `${lengthFt} ft`) : getT("lengthMeters", { len: lengthM }, `${lengthM} m`)}
@@ -574,7 +583,13 @@ export default function CourseSelectionScreen({
             aria-modal="true"
           >
             <div className="modal-header">
-              <h2>{selectedCourseForSetup.name}</h2>
+              <div>
+                <h2>{selectedCourseForSetup.name}</h2>
+                <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                  {selectedCourseForSetup.locality}
+                  {selectedCourseForSetup.country_code ? ` (${selectedCourseForSetup.country_code})` : ""}
+                </span>
+              </div>
               <button
                 type="button"
                 className="modal-close-btn"
@@ -585,84 +600,38 @@ export default function CourseSelectionScreen({
             </div>
 
             <div className="modal-body">
-              <p className="card-subtitle">
-                {configuredHoleCount} {getT("holesCount", { count: configuredHoleCount }, "holes")}:
-              </p>
+              <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "8px" }}>
+                {getT("customCourseHolesLabel", {}, "Number of Holes")}
+              </label>
 
               {/* Quick Hole Count Presets */}
-              <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-                {[9, 18, 27].map((num) => (
+              <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+                {Array.from(new Set([
+                  selectedCourseForSetup.primary_layout?.holes || selectedCourseForSetup.holes || 18,
+                  9,
+                  18,
+                  27
+                ])).sort((a, b) => a - b).map((num) => (
                   <button
                     key={num}
                     type="button"
                     className={`btn ${configuredHoleCount === num ? "btn-primary" : "btn-secondary"}`}
-                    style={{ flex: 1, padding: "8px" }}
-                    onClick={() => {
-                      setConfiguredHoleCount(num);
-                      setConfiguredPars(Array.from({ length: num }, () => 3));
-                    }}
+                    style={{ flex: 1, padding: "10px" }}
+                    onClick={() => setConfiguredHoleCount(num)}
                   >
-                    {num}
+                    {num} {getT("holesCount", { count: num }, "holes")}
                   </button>
                 ))}
               </div>
 
-              {/* Individual Hole Pars Grid */}
-              <div style={{ maxHeight: "240px", overflowY: "auto", paddingRight: "4px" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
-                  {Array.from({ length: configuredHoleCount }).map((_, idx) => {
-                    const currentPar = configuredPars[idx] || 3;
-                    return (
-                      <div
-                        key={idx}
-                        style={{
-                          background: "var(--row-bg)",
-                          border: "1px solid var(--card-border)",
-                          borderRadius: "6px",
-                          padding: "6px 8px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between"
-                        }}
-                      >
-                        <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--muted)" }}>
-                          #{idx + 1}
-                        </span>
-                        <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                          <span style={{ fontSize: "0.78rem", color: "var(--text)" }}>Par</span>
-                          <select
-                            value={currentPar}
-                            onChange={(e) => {
-                              const next = [...configuredPars];
-                              next[idx] = parseInt(e.target.value, 10);
-                              setConfiguredPars(next);
-                            }}
-                            style={{
-                              background: "var(--card)",
-                              color: "var(--accent)",
-                              border: "1px solid var(--card-border)",
-                              borderRadius: "4px",
-                              padding: "2px 4px",
-                              fontWeight: 800,
-                              outline: "none"
-                            }}
-                          >
-                            <option value="2">2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                            <option value="6">6</option>
-                          </select>
-                        </div>
-                      </div>
-                    );
-                  })}
+              {(selectedCourseForSetup.primary_layout?.par_total || selectedCourseForSetup.parTotal) && (
+                <div style={{ background: "var(--row-bg)", padding: "12px", borderRadius: "8px", border: "1px solid var(--card-border)", fontSize: "0.88rem", display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ color: "var(--muted)", fontWeight: 600 }}>{getT("courseParLabel", {}, "Course Par")}:</span>
+                  <span style={{ fontWeight: 800, color: "var(--accent)" }}>
+                    Par {selectedCourseForSetup.primary_layout?.par_total || selectedCourseForSetup.parTotal}
+                  </span>
                 </div>
-              </div>
-
-              <div style={{ textAlign: "right", fontSize: "0.85rem", fontWeight: 700, color: "var(--accent)" }}>
-                Par {configuredPars.slice(0, configuredHoleCount).reduce((a, b) => a + (b || 3), 0)}
-              </div>
+              )}
             </div>
 
             <div className="modal-actions">
@@ -679,8 +648,7 @@ export default function CourseSelectionScreen({
                 onClick={() =>
                   handleStartRound(
                     selectedCourseForSetup,
-                    configuredHoleCount,
-                    configuredPars
+                    configuredHoleCount
                   )
                 }
               >
@@ -726,7 +694,7 @@ export default function CourseSelectionScreen({
                 />
               </div>
 
-              <div>
+              <div style={{ marginTop: "12px" }}>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
                   {getT("customCourseHolesLabel", {}, "Number of Holes")}
                 </label>
@@ -745,23 +713,17 @@ export default function CourseSelectionScreen({
                 </div>
               </div>
 
-              <div>
+              <div style={{ marginTop: "12px" }}>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
-                  {getT("customCourseDefaultPar", {}, "Default Par")}
+                  {getT("courseParLabel", {}, "Course Par (Optional)")}
                 </label>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  {[3, 4, 5].map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      className={`btn ${newCourseDefaultPar === p ? "btn-primary" : "btn-secondary"}`}
-                      style={{ flex: 1 }}
-                      onClick={() => setNewCourseDefaultPar(p)}
-                    >
-                      Par {p}
-                    </button>
-                  ))}
-                </div>
+                <input
+                  type="number"
+                  className="search-input"
+                  placeholder="e.g. 54"
+                  value={newCourseTotalPar}
+                  onChange={(e) => setNewCourseTotalPar(e.target.value)}
+                />
               </div>
             </div>
 

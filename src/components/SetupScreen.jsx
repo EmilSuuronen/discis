@@ -350,39 +350,6 @@ export default function SetupScreen({
       {/* 2. PWA Install Card */}
       <PwaInstallCard t={t} />
 
-      {/* 3. Disc Golf Rules & Terminology Guide Card */}
-      <section className="card">
-        <div className="card-header">
-          <h2 className="card-title">
-            {getT("guideTitle", {}, "Disc Golf Scoring Terms")}
-          </h2>
-        </div>
-        <p style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: "10px", lineHeight: 1.4 }}>
-          {getT("guideIntro", {}, "The objective is to complete each hole with the fewest throws possible.")}
-        </p>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", fontSize: "0.82rem" }}>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
-            {getT("termAce", {}, "Ace (1 throw)")}
-          </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
-            {getT("termEagle", {}, "Eagle (-2)")}
-          </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
-            {getT("termBirdie", {}, "Birdie (-1)")}
-          </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
-            {getT("termPar", {}, "Par (E)")}
-          </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
-            {getT("termBogey", {}, "Bogey (+1)")}
-          </div>
-          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
-            {getT("termDoubleBogey", {}, "Double (+2)")}
-          </div>
-        </div>
-      </section>
-
       {/* 4. Saved Games Section */}
       <SavedGamesSection
         savedGames={savedGames}

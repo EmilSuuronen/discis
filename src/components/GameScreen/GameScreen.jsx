@@ -4,7 +4,6 @@ import EndGameModal from "./EndGameModal";
 import {
   calculatePlayerStats,
   formatScoreVsPar,
-  getScoreType,
   getTeeOrder
 } from "../../utils/discGolfLogic";
 
@@ -21,11 +20,10 @@ export default function GameScreen({
   const [activePlayerIndex, setActivePlayerIndex] = useState(0);
   const [isScorecardOpen, setIsScorecardOpen] = useState(false);
   const [isEndGameModalOpen, setIsEndGameModalOpen] = useState(false);
-  const [isEditingHolePar, setIsEditingHolePar] = useState(false);
 
   const getT = (key, params, fallback) => (t ? t(key, params) : fallback);
   const holes = course.holes || [];
-  const currentHole = holes[currentHoleIndex] || { number: currentHoleIndex + 1, par: 3 };
+  const currentHole = holes[currentHoleIndex] || { number: currentHoleIndex + 1 };
   const totalHoles = holes.length;
 
   // Calculate tee honors order for current hole
@@ -43,7 +41,7 @@ export default function GameScreen({
   const activeHoleScore =
     activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number"
       ? activePlayer.scores[currentHoleIndex]
-      : currentHole.par;
+      : 3;
 
   const isCurrentScoreSet =
     activePlayer && typeof activePlayer.scores[currentHoleIndex] === "number";
@@ -52,7 +50,7 @@ export default function GameScreen({
     (p) => typeof p.scores[currentHoleIndex] === "number" && p.scores[currentHoleIndex] > 0
   );
 
-  const activePlayerStats = calculatePlayerStats(activePlayer, holes);
+  const activePlayerStats = calculatePlayerStats(activePlayer, holes, course.parTotal);
 
   // Helper to record score for active player on current hole
   const handleSetScore = (scoreValue, autoAdvance = true) => {
@@ -96,7 +94,7 @@ export default function GameScreen({
 
   // Stepper increment / decrement
   const handleStep = (delta) => {
-    const current = isCurrentScoreSet ? activeHoleScore : currentHole.par;
+    const current = isCurrentScoreSet ? activeHoleScore : 3;
     const nextVal = Math.max(1, Math.min(20, current + delta));
     handleSetScore(nextVal, false);
   };
@@ -144,30 +142,6 @@ export default function GameScreen({
     setActivePlayerIndex(newTeeOrder[0]);
   };
 
-  // Edit current hole par
-  const handleUpdateHolePar = (newPar) => {
-    const parVal = Math.max(2, Math.min(6, parseInt(newPar, 10) || 3));
-    const nextHoles = holes.map((h, idx) => {
-      if (idx === currentHoleIndex) {
-        return { ...h, par: parVal };
-      }
-      return h;
-    });
-    onUpdateGame({
-      ...activeGame,
-      course: {
-        ...course,
-        holes: nextHoles,
-        parTotal: nextHoles.reduce((acc, h) => acc + h.par, 0)
-      }
-    });
-    setIsEditingHolePar(false);
-  };
-
-  const activeScoreType = isCurrentScoreSet
-    ? getScoreType(activeHoleScore, currentHole.par)
-    : null;
-
   return (
     <div className="game-screen main-content">
       {/* 1. Top Hole Navigation Header */}
@@ -190,39 +164,10 @@ export default function GameScreen({
             </div>
 
             <div className="hole-par-pill-group">
-              {isEditingHolePar ? (
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <select
-                    value={currentHole.par}
-                    onChange={(e) => handleUpdateHolePar(e.target.value)}
-                    autoFocus
-                    onBlur={() => setIsEditingHolePar(false)}
-                    style={{
-                      background: "var(--card-hover)",
-                      color: "var(--accent)",
-                      border: "1px solid var(--accent)",
-                      borderRadius: "6px",
-                      padding: "3px 6px",
-                      fontWeight: 800,
-                      fontSize: "0.85rem"
-                    }}
-                  >
-                    <option value="2">Par 2</option>
-                    <option value="3">Par 3</option>
-                    <option value="4">Par 4</option>
-                    <option value="5">Par 5</option>
-                    <option value="6">Par 6</option>
-                  </select>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="hole-par-badge"
-                  onClick={() => setIsEditingHolePar(true)}
-                  title={getT("editHolePar", {}, "Edit Hole Par")}
-                >
-                  {getT("holeParLabel", { par: currentHole.par }, `Par ${currentHole.par}`)}
-                </button>
+              {course.parTotal && (
+                <span className="hole-dist-badge">
+                  {getT("courseParTotalBadge", { par: course.parTotal }, `Par ${course.parTotal}`)}
+                </span>
               )}
 
               {currentHole.distanceMeters && (
@@ -258,7 +203,7 @@ export default function GameScreen({
                 type="button"
                 className={`hole-pill-btn ${isActive ? "active" : ""} ${isCompleted && !isActive ? "completed" : ""}`}
                 onClick={() => handleJumpToHole(idx)}
-                title={`Hole ${h.number} (Par ${h.par})`}
+                title={`Hole ${h.number}`}
               >
                 <span>{h.number}</span>
               </button>
@@ -290,14 +235,20 @@ export default function GameScreen({
             <div>
               <div className="player-turn-name">{activePlayer.name}</div>
               <div className="player-turn-score-vs-par">
-                {getT(
-                  "totalScoreVsParLabel",
-                  {
-                    score: formatScoreVsPar(activePlayerStats.scoreVsPar),
-                    throws: activePlayerStats.totalThrows
-                  },
-                  `Round: ${formatScoreVsPar(activePlayerStats.scoreVsPar)} (${activePlayerStats.totalThrows} thr)`
-                )}
+                {course.parTotal && activePlayerStats.scoreVsPar !== null
+                  ? getT(
+                      "totalScoreVsParLabel",
+                      {
+                        score: formatScoreVsPar(activePlayerStats.scoreVsPar),
+                        throws: activePlayerStats.totalThrows
+                      },
+                      `Total: ${activePlayerStats.totalThrows} throws (${formatScoreVsPar(activePlayerStats.scoreVsPar)})`
+                    )
+                  : getT(
+                      "totalThrowsOnlyLabel",
+                      { throws: activePlayerStats.totalThrows },
+                      `Total: ${activePlayerStats.totalThrows} throws`
+                    )}
               </div>
             </div>
           </div>
@@ -346,17 +297,9 @@ export default function GameScreen({
             <div className="throw-number-big">
               {isCurrentScoreSet ? activeHoleScore : "-"}
             </div>
-            {activeScoreType && (
-              <span
-                className="throw-relative-score-label"
-                style={{
-                  backgroundColor: activeScoreType.bg,
-                  color: activeScoreType.color
-                }}
-              >
-                {activeScoreType.shortLabel}
-              </span>
-            )}
+            <span style={{ fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
+              {isCurrentScoreSet ? getT("throwsUnitLabel", {}, "throws") : getT("enterThrowsLabel", {}, "Select throws")}
+            </span>
           </div>
 
           <button
@@ -366,75 +309,6 @@ export default function GameScreen({
             aria-label="Increase throws"
           >
             +
-          </button>
-        </div>
-
-        {/* Quick Relative Score Buttons Grid */}
-        <div className="quick-scores-grid">
-          {/* Birdie */}
-          <button
-            type="button"
-            className={`quick-score-btn ${isCurrentScoreSet && activeHoleScore === currentHole.par - 1 ? "active" : ""}`}
-            style={{ color: "var(--color-birdie)" }}
-            onClick={() => handleSetScore(Math.max(1, currentHole.par - 1))}
-          >
-            <span className="quick-score-name">{getT("termBirdie", {}, "Birdie")}</span>
-            <span className="quick-score-diff">{Math.max(1, currentHole.par - 1)}</span>
-          </button>
-
-          {/* Par */}
-          <button
-            type="button"
-            className={`quick-score-btn ${isCurrentScoreSet && activeHoleScore === currentHole.par ? "active" : ""}`}
-            style={{ color: "var(--color-par)" }}
-            onClick={() => handleSetScore(currentHole.par)}
-          >
-            <span className="quick-score-name">{getT("termPar", {}, "Par")}</span>
-            <span className="quick-score-diff">{currentHole.par}</span>
-          </button>
-
-          {/* Bogey */}
-          <button
-            type="button"
-            className={`quick-score-btn ${isCurrentScoreSet && activeHoleScore === currentHole.par + 1 ? "active" : ""}`}
-            style={{ color: "var(--color-bogey)" }}
-            onClick={() => handleSetScore(currentHole.par + 1)}
-          >
-            <span className="quick-score-name">{getT("termBogey", {}, "Bogey")}</span>
-            <span className="quick-score-diff">{currentHole.par + 1}</span>
-          </button>
-
-          {/* Eagle / Ace */}
-          <button
-            type="button"
-            className={`quick-score-btn ${isCurrentScoreSet && (activeHoleScore === 1 || activeHoleScore <= currentHole.par - 2) ? "active" : ""}`}
-            style={{ color: "var(--color-eagle)" }}
-            onClick={() => handleSetScore(Math.max(1, currentHole.par - 2))}
-          >
-            <span className="quick-score-name">{getT("termEagle", {}, "Eagle / Ace")}</span>
-            <span className="quick-score-diff">{Math.max(1, currentHole.par - 2)}</span>
-          </button>
-
-          {/* Double Bogey */}
-          <button
-            type="button"
-            className={`quick-score-btn ${isCurrentScoreSet && activeHoleScore === currentHole.par + 2 ? "active" : ""}`}
-            style={{ color: "var(--color-double)" }}
-            onClick={() => handleSetScore(currentHole.par + 2)}
-          >
-            <span className="quick-score-name">{getT("termDoubleBogey", {}, "Double")}</span>
-            <span className="quick-score-diff">{currentHole.par + 2}</span>
-          </button>
-
-          {/* Triple+ Bogey */}
-          <button
-            type="button"
-            className={`quick-score-btn ${isCurrentScoreSet && activeHoleScore >= currentHole.par + 3 ? "active" : ""}`}
-            style={{ color: "var(--color-triple)" }}
-            onClick={() => handleSetScore(currentHole.par + 3)}
-          >
-            <span className="quick-score-name">{getT("termTripleBogey", {}, "Triple+")}</span>
-            <span className="quick-score-diff">{currentHole.par + 3}</span>
           </button>
         </div>
 
@@ -460,7 +334,7 @@ export default function GameScreen({
           type="button"
           className="ob-penalty-btn"
           onClick={() => {
-            const cur = isCurrentScoreSet ? activeHoleScore : currentHole.par;
+            const cur = isCurrentScoreSet ? activeHoleScore : 3;
             handleSetScore(cur + 1, false);
           }}
         >
@@ -473,14 +347,13 @@ export default function GameScreen({
         <div className="hole-players-strip-title">
           {allScoredCurrentHole
             ? getT("allPlayersCompletedHole", {}, "All players recorded on this hole.")
-            : getT("tapToEditPlayerScore", {}, "Tap player to edit score:")}
+            : getT("tapToEditPlayerScore", {}, "Tap player to record throws:")}
         </div>
 
         <div className="hole-players-grid">
           {players.map((player, idx) => {
             const score = player.scores[currentHoleIndex];
             const isSet = typeof score === "number" && score > 0;
-            const scoreType = isSet ? getScoreType(score, currentHole.par) : null;
             const isActive = activePlayerIndex === idx;
 
             return (
@@ -502,8 +375,9 @@ export default function GameScreen({
                 <div
                   className="hole-player-score-badge"
                   style={{
-                    backgroundColor: scoreType ? scoreType.bg : "transparent",
-                    color: scoreType ? scoreType.color : "var(--muted)"
+                    backgroundColor: isSet ? "var(--btn-subtle)" : "transparent",
+                    color: isSet ? "var(--text)" : "var(--muted)",
+                    fontWeight: 700
                   }}
                 >
                   {isSet ? score : "-"}

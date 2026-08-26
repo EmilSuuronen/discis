@@ -1,18 +1,13 @@
-import { SCORE_TYPES } from "../constants/gameConstants";
-
 /**
- * Creates default hole list for a course
- * @param {number} count Number of holes (default 18)
- * @param {number} defaultPar Default par per hole (default 3)
- * @param {Array} customPars Optional array of pars
+ * Creates default fairway list for a course without fake per-hole pars
+ * @param {number} count Number of fairways (default 18)
  */
-export function createDefaultHoles(count = 18, defaultPar = 3, customPars = null) {
+export function createDefaultHoles(count = 18) {
   const holes = [];
-  for (let i = 1; i <= count; i++) {
-    const par = customPars && customPars[i - 1] ? customPars[i - 1] : defaultPar;
+  const validCount = Math.max(1, Math.min(36, parseInt(count, 10) || 18));
+  for (let i = 1; i <= validCount; i++) {
     holes.push({
       number: i,
-      par: Math.max(2, Math.min(6, parseInt(par, 10) || defaultPar)),
       distanceMeters: null,
       distanceFeet: null
     });
@@ -21,75 +16,67 @@ export function createDefaultHoles(count = 18, defaultPar = 3, customPars = null
 }
 
 /**
- * Calculate detailed statistics for a player
+ * Calculate statistics for a player
+ * @param {Object} player Player object with scores array
+ * @param {Array} courseHoles Array of holes
+ * @param {number|null} courseParTotal Total course par if available
  */
-export function calculatePlayerStats(player, courseHoles) {
+export function calculatePlayerStats(player, courseHoles = [], courseParTotal = null) {
   if (!player || !Array.isArray(player.scores)) {
     return {
       totalThrows: 0,
-      scoreVsPar: 0,
+      scoreVsPar: null,
       completedHoles: 0,
       aces: 0,
-      eagles: 0,
-      birdies: 0,
-      pars: 0,
-      bogeys: 0,
-      doubleBogeys: 0,
-      triplePlus: 0
+      lowestThrow: null,
+      highestThrow: null,
+      avgThrowsPerHole: "-"
     };
   }
 
   let totalThrows = 0;
-  let totalParCompleted = 0;
   let completedHoles = 0;
   let aces = 0;
-  let eagles = 0;
-  let birdies = 0;
-  let pars = 0;
-  let bogeys = 0;
-  let doubleBogeys = 0;
-  let triplePlus = 0;
+  let lowestThrow = null;
+  let highestThrow = null;
 
-  courseHoles.forEach((hole, idx) => {
+  courseHoles.forEach((_, idx) => {
     const score = player.scores[idx];
     if (typeof score === "number" && !isNaN(score) && score > 0) {
       totalThrows += score;
-      totalParCompleted += hole.par;
       completedHoles++;
-
-      const diff = score - hole.par;
 
       if (score === 1) {
         aces++;
-      } else if (diff <= -2) {
-        eagles++;
-      } else if (diff === -1) {
-        birdies++;
-      } else if (diff === 0) {
-        pars++;
-      } else if (diff === 1) {
-        bogeys++;
-      } else if (diff === 2) {
-        doubleBogeys++;
-      } else if (diff >= 3) {
-        triplePlus++;
+      }
+      if (lowestThrow === null || score < lowestThrow) {
+        lowestThrow = score;
+      }
+      if (highestThrow === null || score > highestThrow) {
+        highestThrow = score;
       }
     }
   });
 
-  const scoreVsPar = totalThrows - totalParCompleted;
+  const isFullRound = courseHoles.length > 0 && completedHoles === courseHoles.length;
+  let scoreVsPar = null;
+  if (courseParTotal != null && typeof courseParTotal === "number" && courseParTotal > 0) {
+    if (isFullRound || completedHoles > 0) {
+      scoreVsPar = totalThrows - courseParTotal;
+    }
+  }
+
+  const avgThrowsPerHole =
+    completedHoles > 0 ? (totalThrows / completedHoles).toFixed(1) : "-";
 
   return {
     totalThrows,
     scoreVsPar,
     completedHoles,
     aces,
-    eagles,
-    birdies,
-    pars,
-    bogeys,
-    doubleBogeys,
-    triplePlus
+    lowestThrow,
+    highestThrow,
+    avgThrowsPerHole
   };
 }
 
@@ -97,34 +84,20 @@ export function calculatePlayerStats(player, courseHoles) {
  * Format score relative to par (e.g. -3, E, +2)
  */
 export function formatScoreVsPar(scoreVsPar) {
+  if (scoreVsPar == null || scoreVsPar === undefined || isNaN(scoreVsPar)) {
+    return "";
+  }
   if (scoreVsPar === 0) return "E";
   if (scoreVsPar > 0) return `+${scoreVsPar}`;
   return `${scoreVsPar}`;
 }
 
 /**
- * Get score type information for a given score & par
- */
-export function getScoreType(score, par) {
-  if (typeof score !== "number" || isNaN(score) || score <= 0) {
-    return null;
-  }
-  if (score === 1) return SCORE_TYPES.ACE;
-  const diff = score - par;
-  if (diff <= -2) return SCORE_TYPES.EAGLE;
-  if (diff === -1) return SCORE_TYPES.BIRDIE;
-  if (diff === 0) return SCORE_TYPES.PAR;
-  if (diff === 1) return SCORE_TYPES.BOGEY;
-  if (diff === 2) return SCORE_TYPES.DOUBLE_BOGEY;
-  return SCORE_TYPES.TRIPLE_PLUS;
-}
-
-/**
  * Get leaderboards / rankings for all players
  */
-export function calculateLeaderboard(players, courseHoles) {
+export function calculateLeaderboard(players, courseHoles = [], courseParTotal = null) {
   const evaluated = players.map((player, index) => {
-    const stats = calculatePlayerStats(player, courseHoles);
+    const stats = calculatePlayerStats(player, courseHoles, courseParTotal);
     return {
       playerIndex: index,
       name: player.name,
@@ -133,23 +106,19 @@ export function calculateLeaderboard(players, courseHoles) {
     };
   });
 
-  // Sort by scoreVsPar ascending (lowest score wins), then totalThrows
+  // Sort by completed holes descending, then total throws ascending (lowest throws wins)
   evaluated.sort((a, b) => {
     if (a.completedHoles !== b.completedHoles) {
       return b.completedHoles - a.completedHoles;
     }
-    if (a.scoreVsPar !== b.scoreVsPar) {
-      return a.scoreVsPar - b.scoreVsPar;
-    }
     return a.totalThrows - b.totalThrows;
   });
 
-  // Assign rankings with ties (e.g. 1st, T2, T2, 4th)
-  let currentRank = 1;
+  // Assign rankings with ties
   const ranked = evaluated.map((p, i, arr) => {
     if (
       i > 0 &&
-      p.scoreVsPar === arr[i - 1].scoreVsPar &&
+      p.totalThrows === arr[i - 1].totalThrows &&
       p.completedHoles === arr[i - 1].completedHoles
     ) {
       return { ...p, rank: arr[i - 1].rank, isTied: true };
