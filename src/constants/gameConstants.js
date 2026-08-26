@@ -36,6 +36,16 @@ export const SCORE_MODES = {
   THROWS: "throws"      // Classic: Total Throws (1..8)
 };
 
+// Theme Background Colors for Status Bar / PWA matching
+export const THEME_BG_COLORS = {
+  default: "#120c09",
+  flame: "#120c09",
+  forest: "#0d1510",
+  ocean: "#09101a",
+  blackout: "#080808",
+  cyber: "#0e0917"
+};
+
 // Theme Definitions with Dark Orange as Default
 export const THEME_CONFIGS = [
   {

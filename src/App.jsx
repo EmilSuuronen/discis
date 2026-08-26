@@ -19,6 +19,7 @@ import {
   THEME_STORAGE_KEY,
   LANG_STORAGE_KEY,
   UNIT_STORAGE_KEY,
+  THEME_BG_COLORS,
   getRandomPlayerColor,
   DEFAULT_FALLBACK_COURSES
 } from "./constants/gameConstants";
@@ -66,6 +67,16 @@ export default function App() {
     } catch (e) {
       // ignore
     }
+
+    // Dynamically update mobile browser & PWA status bar theme-color
+    const themeBg = THEME_BG_COLORS[currentTheme] || "#120c09";
+    let metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (!metaThemeColor) {
+      metaThemeColor = document.createElement("meta");
+      metaThemeColor.name = "theme-color";
+      document.head.appendChild(metaThemeColor);
+    }
+    metaThemeColor.setAttribute("content", themeBg);
   }, [currentTheme]);
 
   // 3. Units State (Meters vs Feet)
