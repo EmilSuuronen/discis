@@ -1,0 +1,465 @@
+import React, { useState, useEffect } from "react";
+import Header from "./components/Header";
+import Footer from "./components/Footer";
+import SetupScreen from "./components/SetupScreen";
+import CourseSelectionScreen from "./components/CourseSelectionScreen";
+import GameScreen from "./components/GameScreen/GameScreen";
+import SettingsModal from "./components/SettingsModal";
+import LanguageModal from "./components/LanguageModal";
+import ExitGameModal from "./components/ExitGameModal";
+import SavedGameMatrixModal from "./components/SavedGames/SavedGameMatrixModal";
+import ModalDialog from "./components/ModalDialog";
+
+import {
+  LOCAL_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  LANG_STORAGE_KEY,
+  UNIT_STORAGE_KEY,
+  SOUND_STORAGE_KEY,
+  getRandomPlayerColor,
+  DEFAULT_FALLBACK_COURSES
+} from "./constants/gameConstants";
+
+import {
+  getSavedGames,
+  saveGameToHistory,
+  deleteSavedGame
+} from "./utils/savedGamesStorage";
+
+import { createDefaultHoles, shuffleArray } from "./utils/discGolfLogic";
+import { getTranslation } from "./i18n/translations";
+
+export default function App() {
+  // 1. Language State
+  const [currentLanguage, setCurrentLanguage] = useState(() => {
+    try {
+      const stored = localStorage.getItem(LANG_STORAGE_KEY);
+      if (stored) return stored;
+      const navLang = navigator.language || navigator.userLanguage || "";
+      if (navLang.startsWith("fi")) return "fi";
+      if (navLang.startsWith("sv")) return "sv";
+      return "en";
+    } catch (e) {
+      return "en";
+    }
+  });
+
+  // Translation helper
+  const t = (key, params = {}) => getTranslation(currentLanguage, key, params);
+
+  // 2. Theme State (Default: Dark Orange)
+  const [currentTheme, setCurrentTheme] = useState(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) || "default";
+    } catch (e) {
+      return "default";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", currentTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
+    } catch (e) {
+      // ignore
+    }
+  }, [currentTheme]);
+
+  // 3. Units State (Meters vs Feet)
+  const [distanceUnit, setDistanceUnit] = useState(() => {
+    try {
+      return localStorage.getItem(UNIT_STORAGE_KEY) || "m";
+    } catch (e) {
+      return "m";
+    }
+  });
+
+  // 4. Sound Effects State
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try {
+      const stored = localStorage.getItem(SOUND_STORAGE_KEY);
+      return stored !== null ? JSON.parse(stored) : true;
+    } catch (e) {
+      return true;
+    }
+  });
+
+  // 5. Active Game State
+  const [activeGame, setActiveGame] = useState(() => {
+    try {
+      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  // Save active game to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      if (activeGame) {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(activeGame));
+      } else {
+        localStorage.removeItem(LOCAL_STORAGE_KEY);
+      }
+    } catch (e) {
+      console.warn("Could not sync active game to localStorage:", e);
+    }
+  }, [activeGame]);
+
+  // 6. Navigation Screen: 'setup' | 'course_selection' | 'game'
+  const [currentScreen, setCurrentScreen] = useState(() => {
+    return activeGame ? "game" : "setup";
+  });
+
+  // 7. Setup Players State
+  const [setupPlayers, setSetupPlayers] = useState(() => {
+    const defaultColor1 = getRandomPlayerColor();
+    const defaultColor2 = getRandomPlayerColor([defaultColor1]);
+    return [
+      { name: "Pelaaja 1", color: defaultColor1 },
+      { name: "Pelaaja 2", color: defaultColor2 }
+    ];
+  });
+
+  // 8. Saved Games History List
+  const [savedGames, setSavedGames] = useState(() => getSavedGames());
+
+  // 9. Modals State
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isLanguageOpen, setIsLanguageOpen] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
+  const [matrixGameModal, setMatrixGameModal] = useState(null);
+  const [genericModal, setGenericModal] = useState({ open: false });
+
+  const showAlert = (message, title = "Discis") => {
+    setGenericModal({
+      open: true,
+      title,
+      message,
+      confirmText: "OK",
+      showCancel: false,
+      onConfirm: () => setGenericModal({ open: false })
+    });
+  };
+
+  // Add new player to setup list
+  const handleAddPlayer = (customName = "", autoFocus = false, inputRefs = null) => {
+    const usedColors = setupPlayers.map((p) => p.color);
+    const newColor = getRandomPlayerColor(usedColors);
+    const newIndex = setupPlayers.length + 1;
+    const name = customName || t("playerPlaceholder", { num: newIndex });
+
+    const updated = [...setupPlayers, { name, color: newColor }];
+    setSetupPlayers(updated);
+
+    if (autoFocus && inputRefs) {
+      setTimeout(() => {
+        const idx = updated.length - 1;
+        if (inputRefs.current[idx]) {
+          inputRefs.current[idx].focus();
+          inputRefs.current[idx].select();
+        }
+      }, 50);
+    }
+  };
+
+  // Randomize player order
+  const handleRandomizeOrder = () => {
+    setSetupPlayers((prev) => shuffleArray(prev));
+  };
+
+  // Quick Start 18 Holes
+  const handleQuickStart = () => {
+    if (setupPlayers.length === 0) {
+      showAlert(t("minPlayersAlert"), t("playersTitle"));
+      return;
+    }
+    const defaultCourse = DEFAULT_FALLBACK_COURSES[0];
+    const holes = createDefaultHoles(18, 3);
+    const initialPlayers = setupPlayers.map((p) => ({
+      name: p.name.trim() || "Player",
+      color: p.color,
+      scores: Array.from({ length: 18 }, () => null)
+    }));
+
+    const newGame = {
+      id: `game_${Date.now()}`,
+      course: {
+        id: defaultCourse.id,
+        name: defaultCourse.name,
+        locality: defaultCourse.locality,
+        holes,
+        parTotal: 54
+      },
+      players: initialPlayers,
+      currentHoleIndex: 0,
+      timestamp: Date.now(),
+      status: "in_progress",
+      history: []
+    };
+
+    setActiveGame(newGame);
+    setCurrentScreen("game");
+  };
+
+  // Start round with selected course
+  const handleSelectCourseAndStart = (course) => {
+    const holes = course.holes || createDefaultHoles(course.holesCount || 18, 3);
+    const initialPlayers = setupPlayers.map((p) => ({
+      name: p.name.trim() || "Player",
+      color: p.color,
+      scores: Array.from({ length: holes.length }, () => null)
+    }));
+
+    const newGame = {
+      id: `game_${Date.now()}`,
+      course: {
+        id: course.id,
+        name: course.name,
+        locality: course.locality,
+        holes,
+        parTotal: course.parTotal || holes.reduce((a, b) => a + b.par, 0)
+      },
+      players: initialPlayers,
+      currentHoleIndex: 0,
+      timestamp: Date.now(),
+      status: "in_progress",
+      history: []
+    };
+
+    setActiveGame(newGame);
+    setCurrentScreen("game");
+  };
+
+  // Exit Game: Save & Exit
+  const handleSaveAndExit = () => {
+    if (activeGame) {
+      const updatedHistory = saveGameToHistory({
+        ...activeGame,
+        status: "cancelled"
+      });
+      setSavedGames(updatedHistory);
+    }
+    setActiveGame(null);
+    setIsExitModalOpen(false);
+    setCurrentScreen("setup");
+  };
+
+  // Exit Game: Discard
+  const handleDiscardGame = () => {
+    setActiveGame(null);
+    setIsExitModalOpen(false);
+    setCurrentScreen("setup");
+  };
+
+  // Resume unfinished game from saved history
+  const handleResumeGame = (game) => {
+    setGenericModal({
+      open: true,
+      title: t("resumeConfirmTitle"),
+      message: t("resumeConfirmMessage"),
+      confirmText: t("confirmYesBtn"),
+      cancelText: t("cancelBtn"),
+      showCancel: true,
+      onConfirm: () => {
+        setActiveGame(game);
+        setCurrentScreen("game");
+        setGenericModal({ open: false });
+      },
+      onCancel: () => setGenericModal({ open: false })
+    });
+  };
+
+  // Delete saved game
+  const handleDeleteGame = (gameId) => {
+    setGenericModal({
+      open: true,
+      title: t("deleteGameTitle"),
+      message: t("deleteGameConfirmMessage"),
+      confirmText: t("deleteBtn"),
+      cancelText: t("cancelBtn"),
+      showCancel: true,
+      onConfirm: () => {
+        const updated = deleteSavedGame(gameId);
+        setSavedGames(updated);
+        setGenericModal({ open: false });
+      },
+      onCancel: () => setGenericModal({ open: false })
+    });
+  };
+
+  // Start brand new round after completing
+  const handleNewGameFromFinish = () => {
+    if (activeGame) {
+      // Find winner
+      const players = activeGame.players || [];
+      const holes = activeGame.course?.holes || [];
+      const totalCoursePar = holes.reduce((a, b) => a + b.par, 0);
+
+      const ranked = [...players].sort((a, b) => {
+        const aSum = a.scores.reduce((sum, s) => sum + (s || 0), 0);
+        const bSum = b.scores.reduce((sum, s) => sum + (s || 0), 0);
+        return aSum - bSum;
+      });
+
+      const winner = ranked[0];
+
+      const updated = saveGameToHistory({
+        ...activeGame,
+        status: "finished",
+        winnerName: winner ? winner.name : ""
+      });
+      setSavedGames(updated);
+    }
+
+    setActiveGame(null);
+    setCurrentScreen("setup");
+  };
+
+  // Clear all storage & data
+  const handleClearData = () => {
+    setGenericModal({
+      open: true,
+      title: t("clearConfirmTitle"),
+      message: t("clearConfirmMessage"),
+      confirmText: t("clearBtn"),
+      cancelText: t("cancelBtn"),
+      showCancel: true,
+      onConfirm: () => {
+        try {
+          localStorage.clear();
+        } catch (e) {
+          // ignore
+        }
+        window.location.reload();
+      },
+      onCancel: () => setGenericModal({ open: false })
+    });
+  };
+
+  return (
+    <div id="appRoot">
+      {/* App Header */}
+      <Header
+        gameActive={currentScreen === "game"}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenLanguage={() => setIsLanguageOpen(true)}
+        currentLanguage={currentLanguage}
+        onBrandClick={() => {
+          if (currentScreen === "game") {
+            setIsExitModalOpen(true);
+          } else {
+            setCurrentScreen("setup");
+          }
+        }}
+        t={t}
+      />
+
+      {/* Screen Routing */}
+      {currentScreen === "setup" && (
+        <SetupScreen
+          setupPlayers={setupPlayers}
+          setSetupPlayers={setSetupPlayers}
+          onProceedToCourseSelection={() => setCurrentScreen("course_selection")}
+          onQuickStart={handleQuickStart}
+          onRandomizeOrder={handleRandomizeOrder}
+          onAddPlayer={handleAddPlayer}
+          showAlert={showAlert}
+          savedGames={savedGames}
+          onDeleteGame={handleDeleteGame}
+          onResumeGame={handleResumeGame}
+          onOpenMatrix={(game) => setMatrixGameModal(game)}
+          currentLanguage={currentLanguage}
+          t={t}
+        />
+      )}
+
+      {currentScreen === "course_selection" && (
+        <CourseSelectionScreen
+          onSelectCourseAndStart={handleSelectCourseAndStart}
+          onBack={() => setCurrentScreen("setup")}
+          distanceUnit={distanceUnit}
+          t={t}
+        />
+      )}
+
+      {currentScreen === "game" && activeGame && (
+        <GameScreen
+          activeGame={activeGame}
+          onUpdateGame={(updated) => setActiveGame(updated)}
+          onExitGame={() => setIsExitModalOpen(true)}
+          onNewGame={handleNewGameFromFinish}
+          distanceUnit={distanceUnit}
+          soundEnabled={soundEnabled}
+          t={t}
+        />
+      )}
+
+      {/* App Footer */}
+      <Footer t={t} />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        currentTheme={currentTheme}
+        onSelectTheme={(themeId) => setCurrentTheme(themeId)}
+        distanceUnit={distanceUnit}
+        onToggleUnit={(u) => {
+          setDistanceUnit(u);
+          try {
+            localStorage.setItem(UNIT_STORAGE_KEY, u);
+          } catch (e) {}
+        }}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => {
+          const next = !soundEnabled;
+          setSoundEnabled(next);
+          try {
+            localStorage.setItem(SOUND_STORAGE_KEY, JSON.stringify(next));
+          } catch (e) {}
+        }}
+        onClearData={handleClearData}
+        t={t}
+      />
+
+      {/* Language Modal */}
+      <LanguageModal
+        isOpen={isLanguageOpen}
+        onClose={() => setIsLanguageOpen(false)}
+        currentLanguage={currentLanguage}
+        onSelectLanguage={(code) => {
+          setCurrentLanguage(code);
+          try {
+            localStorage.setItem(LANG_STORAGE_KEY, code);
+          } catch (e) {}
+        }}
+        t={t}
+      />
+
+      {/* Exit Game Modal */}
+      <ExitGameModal
+        isOpen={isExitModalOpen}
+        onClose={() => setIsExitModalOpen(false)}
+        onSaveAndExit={handleSaveAndExit}
+        onDiscard={handleDiscardGame}
+        t={t}
+      />
+
+      {/* Saved Game Matrix Modal */}
+      <SavedGameMatrixModal
+        isOpen={matrixGameModal !== null}
+        onClose={() => setMatrixGameModal(null)}
+        gameData={matrixGameModal}
+        t={t}
+      />
+
+      {/* Generic Alert & Confirmation Modal */}
+      <ModalDialog
+        modal={genericModal}
+        onClose={() => setGenericModal({ open: false })}
+      />
+    </div>
+  );
+}
