@@ -116,15 +116,23 @@ export default function App() {
     return activeGame ? "game" : "setup";
   });
 
-  // Toggle body class "in-game" when active on game screen
+  // Toggle body classes when active on game or putting screen
   useEffect(() => {
     if (currentScreen === "game" && activeGame) {
       document.body.classList.add("in-game");
     } else {
       document.body.classList.remove("in-game");
     }
+
+    if (currentScreen === "putting") {
+      document.body.classList.add("in-putting");
+    } else {
+      document.body.classList.remove("in-putting");
+    }
+
     return () => {
       document.body.classList.remove("in-game");
+      document.body.classList.remove("in-putting");
     };
   }, [currentScreen, activeGame]);
 
@@ -355,19 +363,21 @@ export default function App() {
   return (
     <div id="appRoot">
       {/* App Header */}
-      <Header
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenLanguage={() => setIsLanguageOpen(true)}
-        currentLanguage={currentLanguage}
-        onBrandClick={() => {
-          if (currentScreen === "game") {
-            setIsExitModalOpen(true);
-          } else {
-            setCurrentScreen("setup");
-          }
-        }}
-        t={t}
-      />
+      {currentScreen !== "game" && currentScreen !== "putting" && (
+        <Header
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenLanguage={() => setIsLanguageOpen(true)}
+          currentLanguage={currentLanguage}
+          onBrandClick={() => {
+            if (currentScreen === "game") {
+              setIsExitModalOpen(true);
+            } else {
+              setCurrentScreen("setup");
+            }
+          }}
+          t={t}
+        />
+      )}
 
       {/* Screen Routing */}
       {currentScreen === "setup" && (
@@ -426,7 +436,9 @@ export default function App() {
       )}
 
       {/* App Footer */}
-      <Footer t={t} />
+      {currentScreen !== "game" && currentScreen !== "putting" && (
+        <Footer t={t} />
+      )}
 
       {/* Settings Modal */}
       <SettingsModal

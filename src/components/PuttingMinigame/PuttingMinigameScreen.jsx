@@ -137,7 +137,7 @@ export default function PuttingMinigameScreen({
 
   return (
     <div className="putting-screen-container">
-      {/* Top Header Bar */}
+      {/* 1. Slim Top Navigation & Header Bar */}
       <header className="putting-header-bar">
         <button
           type="button"
@@ -146,63 +146,47 @@ export default function PuttingMinigameScreen({
           title={t("exitBtn", "Back to Discis")}
           aria-label="Back to main"
         >
-          <ExitIcon size={18} />
+          <ExitIcon size={16} />
           <span>{t("backBtn", "Back")}</span>
         </button>
 
         <div className="putting-header-center">
-          <h2 className="putting-title">{t("puttingMinigameTitle", "Putting Challenge")}</h2>
-          <span className="putting-subtitle">
-            {t("puttingTargetSubtitle", { dist: displayDistance }, `Target: ${displayDistance}`)}
-          </span>
+          <div className="putting-biome-pill" title={t(currentBiomeInfo.key, currentBiomeInfo.fallback)}>
+            <span className="biome-icon">{currentBiomeInfo.icon}</span>
+            <span className="biome-name">{t(currentBiomeInfo.key, currentBiomeInfo.fallback)}</span>
+          </div>
         </div>
 
         {/* Score & Streak Counters */}
         <div className="putting-streak-counters">
-          <div className={`streak-badge ${streak > 0 ? "active-streak" : ""}`}>
+          <div className={`streak-badge ${streak > 0 ? "active-streak" : ""}`} title={t("streakLabel", "STREAK")}>
+            <span className="streak-icon">🔥</span>
             <span className="streak-num">{streak}</span>
-            <span className="streak-lbl">{t("streakLabel", "STREAK")}</span>
           </div>
 
-          <div className="high-streak-badge">
+          <div className="high-streak-badge" title={t("bestStreakLabel", "BEST")}>
+            <span className="high-streak-icon">★</span>
             <span className="high-streak-num">{highStreak}</span>
-            <span className="high-streak-lbl">{t("bestStreakLabel", "BEST")}</span>
           </div>
         </div>
       </header>
 
-      {/* Wind & Condition Bar */}
-      <div className="putting-wind-bar">
-        <div className="wind-compass-widget">
+      {/* 2. Main Interactive Putting Field (Expands to fill 100% available space) */}
+      <div className="putting-field-wrapper">
+        {/* HUD Overlay: Wind Indicator (Top-Right) */}
+        <div className="putting-hud-wind" title={`Wind: ${wind.speed} m/s`}>
           <div
             className="wind-arrow-rotator"
             style={{ transform: `rotate(${wind.angleDeg}deg)` }}
-            title={`Wind Angle: ${wind.angleDeg}°`}
           >
             ↑
           </div>
-          <div className="wind-data-text">
-            <div className="wind-speed-main">
-              <strong>{wind.speed}</strong> m/s
-            </div>
-            <div className="wind-dir-desc">{getWindLabel(wind.angleDeg, t)}</div>
+          <div className="wind-hud-text">
+            <span className="wind-hud-speed"><strong>{wind.speed}</strong> <small>m/s</small></span>
+            <span className="wind-hud-desc">{getWindLabel(wind.angleDeg, t)}</span>
           </div>
         </div>
 
-        {/* Scene Biome Badge */}
-        <div className="putting-biome-badge" title={t(currentBiomeInfo.key, currentBiomeInfo.fallback)}>
-          <span className="biome-icon">{currentBiomeInfo.icon}</span>
-          <span className="biome-name">{t(currentBiomeInfo.key, currentBiomeInfo.fallback)}</span>
-        </div>
-
-        <div className="putting-distance-badge">
-          <span className="dist-val">{displayDistance}</span>
-          <span className="dist-c1">{distanceMeters <= 10.0 ? "Circle 1" : "Circle 2"}</span>
-        </div>
-      </div>
-
-      {/* Main Interactive Putting Field */}
-      <div className="putting-field-wrapper">
         <PuttingCanvas3D
           wind={wind}
           distanceMeters={distanceMeters}
@@ -215,7 +199,7 @@ export default function PuttingMinigameScreen({
         />
       </div>
 
-      {/* Bottom Session Stats & Controls */}
+      {/* 3. Ultra-Slim Bottom Session Stats */}
       <footer className="putting-footer-stats">
         <div className="putting-stat-item">
           <span className="stat-label">{t("makesLabel", "Makes")}</span>
@@ -227,7 +211,7 @@ export default function PuttingMinigameScreen({
         </div>
         <div className="putting-stat-item">
           <span className="stat-label">{t("puttingDistance", "Distance")}</span>
-          <span className="stat-val">{displayDistance}</span>
+          <span className="stat-val">{displayDistance} ({distanceMeters <= 10.0 ? "C1" : "C2"})</span>
         </div>
       </footer>
 
