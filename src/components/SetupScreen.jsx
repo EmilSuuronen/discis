@@ -361,24 +361,24 @@ export default function SetupScreen({
           {getT("guideIntro", {}, "The objective is to complete each hole with the fewest throws possible.")}
         </p>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", fontSize: "0.8rem" }}>
-          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#ec4899", fontWeight: 700 }}>{getT("termAce", {}, "Ace")}</span>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", fontSize: "0.82rem" }}>
+          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
+            {getT("termAce", {}, "Ace (1 throw)")}
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#8b5cf6", fontWeight: 700 }}>{getT("termEagle", {}, "Eagle (-2)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
+            {getT("termEagle", {}, "Eagle (-2)")}
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#10b981", fontWeight: 700 }}>{getT("termBirdie", {}, "Birdie (-1)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
+            {getT("termBirdie", {}, "Birdie (-1)")}
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#3877d3", fontWeight: 700 }}>{getT("termPar", {}, "Par (E)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
+            {getT("termPar", {}, "Par (E)")}
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#f97316", fontWeight: 700 }}>{getT("termBogey", {}, "Bogey (+1)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
+            {getT("termBogey", {}, "Bogey (+1)")}
           </div>
-          <div style={{ background: "var(--row-bg)", padding: "7px 10px", borderRadius: "6px", border: "1px solid var(--card-border)" }}>
-            <span style={{ color: "#ef4444", fontWeight: 700 }}>{getT("termDoubleBogey", {}, "Double (+2)")}</span>
+          <div style={{ background: "var(--row-bg)", padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--card-border)", color: "var(--text)", fontWeight: 600 }}>
+            {getT("termDoubleBogey", {}, "Double (+2)")}
           </div>
         </div>
       </section>
